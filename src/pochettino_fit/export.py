@@ -25,6 +25,8 @@ PAGE_DATA = [
     "forecast_spread.json",
     "sensitivity_xg.json",
     "xg_calibration.json",
+    "market.json",
+    "odds_backtest.json",
 ]
 
 
@@ -51,7 +53,8 @@ def refresh_manifest(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = cfg or load_config()
     data = ROOT / cfg["paths"]["docs_data"]
     changed = git("status", "--porcelain").splitlines()
-    dirty = any(not line.endswith("docs/data/manifest.json") for line in changed)
+    # the page data is the build's output; only changes elsewhere mean the code differs from the commit
+    dirty = any(not line[3:].startswith("docs/data/") for line in changed)
     out = {
         **manifest(ROOT / cfg["paths"]["forecasts"], data),
         "built_from_commit": git("rev-parse", "--short", "HEAD"),

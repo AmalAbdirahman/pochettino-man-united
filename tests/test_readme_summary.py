@@ -32,10 +32,15 @@ def test_readme_summary_matches_json() -> None:
     if c["80"][0] <= 0 <= c["80"][1]:
         expected.append("‘no detectable effect’ means ‘not enough evidence’, not ‘average’.")
     tr = json.loads((ROOT / "docs/data/tracker.json").read_text(encoding="utf-8"))["cumulative_points"]
+    n = "1 league match" if tr["matches"] == 1 else f"{tr['matches']} league matches"
     expected.append(
-        f"Since the freeze: {tr['actual']} points from {tr['matches']} league matches, against a "
+        f"Since the freeze: {tr['actual']} points from {n}, against a "
         f"frozen 80% band of {int(tr['80'][0])} to {int(tr['80'][1])}: "
         + ("inside the band" if tr["inside_80"] else "outside the band, a miss")
     )
+    ob = json.loads((ROOT / "docs/data/odds_backtest.json").read_text(encoding="utf-8"))
+    b = ob["pinnacle_closing"][ob["forecast_model"]]
+    expected.append(f"in a back-test at {b['cases']} past appointments the market's log score was")
+    expected.append(f"{b['log_loss_difference']:.3f} lower")
     missing = [e for e in expected if e not in readme]
     assert not missing, missing

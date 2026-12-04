@@ -113,3 +113,29 @@ Effect on the frozen forecast: none. `docs/forecasts/2026-11-20.json` is unchang
 exactly or nothing is written. One code change touched the forecast's path: `strength_model.py` now imports the
 statsmodels GLM directly instead of `statsmodels.api` (same results; `spread` re-runs the frozen forecast
 exactly), because `statsmodels.api` loads a library that Windows Application Control blocks on the build machine.
+
+## 2026-12-04: market benchmark and a daily results job (post-freeze)
+
+What changed: new, post-freeze additions; nothing in the model or the frozen forecast changed.
+
+1. **Market benchmark** (`docs/data/market.json`, `python -m pochettino_fit.market`). Closing 1X2 odds from
+   football-data.co.uk, margin removed proportionally (power method as a check). For each United match since
+   the freeze the frozen forecast's win/draw/loss chances and the market's are scored (Brier and log score).
+   After 3 matches the market scores better (log score 0.884 against
+   0.947), which over three matches is mostly noise. Market-implied final points:
+   53 (80% 44 to 61) from odds before the freeze, 48
+   (40 to 56) from the latest odds (before 2026-12-04); the frozen forecast says 50 (39 to 61).
+   Odds and per-match market probabilities are not published (football-data's footer reserves all rights).
+2. **Back-test against closing odds** (`docs/data/odds_backtest.json`, methods.md). On 9,742 matches after
+   482 past appointments Pinnacle closing odds beat the model: log score 0.965 against
+   0.991 (difference +0.026, 90% +0.021 to +0.030). The comparison favours the
+   market, which sets its price just before each kick-off, while the model forecasts from the appointment date.
+   `backtest.case_samples` now also returns per-match chances from the draws it already makes; no extra random
+   numbers are drawn, so the points back-test (`backtest.json`) is unchanged.
+3. **Daily results job** (`.github/workflows/update.yml`, docs/tracker_plan.md). New results reach the page
+   without the FotMob notes; their npxG check waits for the next local run, and his updated effect says which
+   match it runs through. The README's tracker line is rewritten by the tracker between markers. The manifest
+   no longer calls changes to `docs/data/` "uncommitted changes": they are the build's output.
+
+Effect on the frozen forecast: none. `docs/forecasts/2026-11-20.json` is only read; the job's guard refuses to
+commit anything outside `docs/data/` and `README.md`.

@@ -256,7 +256,8 @@ The frozen forecast is never edited.
    - PIT histogram (flat = calibrated).
    - Log score and CRPS against simpler models: no manager effect; no time drift; no luck term.
 3. **Ablation:** keep a component only if it improves the back-test.
-4. **Sensitivity (as run):** refits without the USA spell and without each club spell in turn (Spurs, PSG, Chelsea), reported in docs/data/model_summary.json and on the page. There is no league-bridge sensitivity because no league bridge is estimated (section 1a). Half-season against season blocks: **not run**.
+4. **Against the market (post-freeze):** per-match chances at the same appointments scored against closing odds; see "Post-freeze: the betting market as a benchmark" below.
+5. **Sensitivity (as run):** refits without the USA spell and without each club spell in turn (Spurs, PSG, Chelsea), reported in docs/data/model_summary.json and on the page. There is no league-bridge sensitivity because no league bridge is estimated (section 1a). Half-season against season blocks: **not run**.
 
 ---
 
@@ -353,3 +354,45 @@ separates good and poor attacking performances slightly less. This is the differ
 deviation note warned about: a strength estimated on Opta xG looks a little less extreme than the same strength on
 Understat xG. The calibrated sensitivity run maps FPL values onto Understat's scale by matching mean and spread.
 The per-match scatter plot stays local, because it shows third-party values.
+
+
+## Post-freeze: the betting market as a benchmark (added 2026-12-04)
+
+Code: `market.py` (tracker benchmark and market-implied points) and `odds_backtest.py` (back-test). Odds come from
+the football-data.co.uk season files: market-average closing 1X2 odds (AvgC) for 2026-27, since Pinnacle left
+those files in July 2025, and Pinnacle closing odds (PSC) for the back-test seasons, the only closing odds in
+all of them (market-average closing, from 2019-20, as a check). The bookmaker margin is removed proportionally
+(each 1/odds divided by their sum; a choice made by hand); the power method (each 1/odds raised to the power
+that makes the three sum to one, which takes more off long shots) is reported beside it. No odds and no
+per-match market probabilities are published, only average scores and totals.
+
+**Scores.** For each match, with p the forecast's chances of win, draw and loss and y the outcome: Brier score
+= sum over the three outcomes of (p − 1[outcome])², from 0 (perfect) to 2; log score = −log p(outcome). Lower is
+better for both. The tracker compares the frozen forecast's chances for each United match since the freeze with
+the market's, match by match and as running averages.
+
+**Market-implied points.** Each match's margin-free chances are turned into the two Poisson goal rates that
+reproduce them; a log-linear attack/defence model (log rate = c + home + attack − opponent's defence) is fitted
+to those rates by weighted least squares, with the forecast's recency weights (half-life 180 days, matches from
+1 July 2025). United's remaining fixtures are then played out exactly from the fitted rates, plus the points
+already won. Two snapshots: odds before the freeze (comparable with the frozen forecast, but not yet pricing
+his arrival: United played no league match between his appointment and the freeze) and the latest odds. The
+market range covers match outcomes only, so it is narrower than the frozen range, which also carries the
+model's parameter uncertainty.
+
+**Back-test** (`docs/data/odds_backtest.json`, run 2026-12-04; `python -m pochettino_fit.odds_backtest`). Same
+482 appointments, data cut and random draws as the points back-test (section 8, item 2). For every remaining
+league match of the club, the model's chances come from the same simulated goals (the forecast's own choice: no
+shock, no goal calibration); the market's from closing odds on the same match. Results, model against market,
+with 90% intervals for the difference from resampling whole appointments:
+
+| Odds | Matches | Log score, model | Log score, market | Difference | Brier, model | Brier, market | Difference |
+|---|---|---|---|---|---|---|---|
+| Pinnacle closing | 9,742 (482 appointments) | 0.991 | 0.965 | +0.026 (+0.021 to +0.030) | 0.590 | 0.573 | +0.017 (+0.014 to +0.020) |
+| Market-average closing (2019-20 on) | 5,749 (286 appointments) | 0.996 | 0.970 | +0.027 (+0.021 to +0.033) | 0.594 | 0.576 | +0.018 (+0.014 to +0.022) |
+
+Closing odds are clearly more accurate than the model on these matches. The comparison is not like for like,
+and it favours the market: the model forecasts every remaining match from the day of the appointment, weeks or
+months ahead, from xG alone; closing odds are set just before each kick-off and know the latest results,
+injuries and line-ups. The same holds for the tracker, where the frozen forecast of 20 November meets closing
+odds. The back-test says the market is the stronger benchmark; it does not say the model is useless.

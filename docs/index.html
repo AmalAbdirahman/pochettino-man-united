@@ -175,6 +175,10 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
         <div class="chart" id="chart-points"></div>
       </div>
 
+      <h3>What the betting market implies <span class="note">(added after the freeze)</span></h3>
+      <p class="note" id="market-note"></p>
+      <div class="card"><div class="table-wrap"><table id="table-market-points"></table></div></div>
+
       <h3>Final league position</h3>
       <p class="note" id="position-note"></p>
       <p class="note" id="paradox-note"></p>
@@ -196,6 +200,11 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
       <h2 id="tracker-h">3. The tracker <span class="seal" id="tracker-seal"></span></h2>
       <p class="sub">After each league match: points against the frozen band, the match against its frozen expectation, and an updated estimate of his effect. Misses are shown as prominently as hits.</p>
       <div id="tracker-body"></div>
+      <h3>Against the betting market <span class="note">(added after the freeze)</span></h3>
+      <p class="note" id="market-track-note"></p>
+      <div class="card"><div class="table-wrap"><table id="table-market-track"></table></div>
+        <div class="table-wrap"><table id="table-market-scores"></table></div></div>
+      <p class="note" id="odds-backtest-note"></p>
     </section>
 
     <section id="detect" aria-labelledby="detect-h">
@@ -599,7 +608,7 @@ function trackerSection(tr, fc) {
     `frozen 80% band ${range(c["80"], 0)} · ${c.inside_80 ? "inside the band" : "outside the band, a miss"}`);
   if (e) ledger(t, [
     ["Matches inside their npxG interval", pct(tr.inside_interval_share), `${pct(tr.matches[0].interval)} intervals, so expect about ${pct(tr.matches[0].interval)}`],
-    ["His effect, updated", sgn(e.mean), `80% ${range(e["80"], 2, true)}, ${sgn(e.prior_mean)} at the freeze`],
+    ["His effect, updated", sgn(e.mean), `80% ${range(e["80"], 2, true)}, ${sgn(e.prior_mean)} at the freeze${tr.effect_through_match !== undefined && tr.effect_through_match < tr.matches.length ? `; through match ${tr.effect_through_match}` : ""}`],
     ["Chance his effect is positive", pct(e.p_positive), "after the matches so far"]]);
   else ledger(t, [["Expected points so far (frozen)", fmt(tr.matches.reduce((a, m) => a + m.expected_points, 0), 1), "sum over the matches played"]]);
   const card = el("div", undefined, "card"); body.append(card);
@@ -611,8 +620,35 @@ function trackerSection(tr, fc) {
   table(tbl, ["#", "Opponent", "Score", "Points", "Expected points", "Frozen npxG expectation", "npxG check"],
     tr.matches.map((m, i) => [String(i + 1), `${m.opponent} (${m.venue})`, `${m.goals_for}–${m.goals_against}`, String(m.points),
       fmt(m.expected_points, 2), sgn(m.forecast_npxg_diff_mean),
-      m.inside_interval === undefined ? "not published" : m.inside_interval ? "Inside interval" : "Miss, outside interval"]), [0, 3, 4, 5]);
+      m.npxg_pending ? "Pending local update" : m.inside_interval === undefined ? "not published" : m.inside_interval ? "Inside interval" : "Miss, outside interval"]), [0, 3, 4, 5]);
   if (tr.note) body.append(el("p", tr.note, "note"));
+}
+
+// ---------- market benchmark (post-freeze) ----------
+const PCT = (x) => `${fmt(x, 3)}`;
+function marketSection(mk, ob, fc) {
+  const at = mk.market_final_points.at_freeze, lt = mk.market_final_points.latest, fz = mk.frozen_final_points;
+  $("market-note").textContent = `Market-implied final points: team ratings fitted to closing odds (football-data.co.uk, bookmaker margin removed ${mk.margin.startsWith("proportional") ? "proportionally" : "by the power method"}), United's remaining fixtures played out from them, plus the points already won. The market range covers match outcomes only, so it is narrower than the frozen range, which also carries the model's uncertainty about team strengths. Odds before the freeze do not price his arrival yet: United played no league match between his appointment and the freeze. No odds are published.`;
+  table($("table-market-points"), ["Forecast", "Final points (median)", "80% range", "Basis"], [
+    ["Frozen forecast (Pochettino run)", fmt(fz.median, 0), range(fz["80"], 0), `frozen ${dateText(fc.frozen_on)}`],
+    ["Market, odds before the freeze", fmt(at.final_points.median, 0), range(at.final_points["80"], 0), `${at.remaining} fixtures to play`],
+    ["Market, latest odds", fmt(lt.final_points.median, 0), range(lt.final_points["80"], 0), `${fmt(lt.points_so_far, 0)} points so far, ${lt.remaining} to play`]],
+    [1, 2]);
+  const n = mk.matches.length;
+  $("market-track-note").textContent = n
+    ? `Each league match since the freeze, scored for the frozen forecast's win, draw and loss chances and for the market's (closing odds, margin removed). Lower scores are better. After ${n} ${n === 1 ? "match" : "matches"} this mostly shows noise; per-match market chances are not published.`
+    : "No league matches since the freeze yet.";
+  table($("table-market-track"), ["#", "Opponent", "Score", "Better log score"],
+    mk.matches.map((m, i) => [String(i + 1), `${m.opponent} (${m.venue})`, `${m.goals_for}–${m.goals_against}`,
+      m.better_log_score === "model" ? "Frozen forecast" : m.better_log_score === "market" ? "Market" : "Tie"]), [0]);
+  const r = mk.running.length ? mk.running[mk.running.length - 1] : null;
+  if (r) table($("table-market-scores"), [`Mean, ${r.matches} matches`, "Frozen", "Market", "Power check"], [
+    ["Brier score", PCT(r.model_brier), PCT(r.market_brier), PCT(r.market_check_brier)],
+    ["Log score", PCT(r.model_log_loss), PCT(r.market_log_loss), PCT(r.market_check_log_loss)]], [1, 2, 3]);
+  const b = ob.pinnacle_closing[ob.forecast_model];
+  const di = b.log_loss_difference_interval, bi = b.brier_difference_interval;
+  const verdict = di[0] > 0 ? "closing odds were more accurate than the model" : di[1] < 0 ? "the model was more accurate than closing odds" : "the two cannot be told apart";
+  $("odds-backtest-note").textContent = `Back-test on ${b.matches.toLocaleString("en-GB")} matches after ${b.cases} past mid-season appointments (Pinnacle closing odds): log score ${fmt(b.model_log_loss, 3)} for the model against ${fmt(b.market_log_loss, 3)} for the market (difference ${sgn(b.log_loss_difference, 3)}, ${pct(ob.interval_level)} interval ${range(di, 3, true)}); Brier ${fmt(b.model_brier, 3)} against ${fmt(b.market_brier, 3)} (${range(bi, 3, true)}). On these matches ${verdict}.`;
 }
 
 // ---------- 2b. xG sensitivity (post-freeze) ----------
@@ -684,12 +720,13 @@ function headline(fc, fit, tr) {
 }
 
 function render() {
-  const { fit, summary, fc, tr, bt, manifest, spread, sens, cal } = DATA;
+  const { fit, summary, fc, tr, bt, manifest, spread, sens, cal, mk, ob } = DATA;
   headline(fc, fit, tr);
   fitSection(fit, summary);
   forecastSection(fc, manifest.original_forecast);
   paradoxNote(fc, spread);
   sensitivitySection(sens, cal);
+  marketSection(mk, ob, fc);
   trackerSection(tr, fc);
   detectSection(fc);
   methodSection(bt, fit, fc, manifest);
@@ -700,9 +737,10 @@ function render() {
     const [fit, summary, fc, tr, bt] = await Promise.all([
       getJSON(manifest.data.fit), getJSON(manifest.data.model_summary), getJSON(manifest.original_forecast),
       getJSON(manifest.data.tracker), getJSON(manifest.data.backtest)]);
-    const [spread, sens, cal] = await Promise.all([getJSON(manifest.data.forecast_spread),
-      getJSON(manifest.data.sensitivity_xg), getJSON(manifest.data.xg_calibration)]);
-    DATA = { fit, summary, fc, tr, bt, manifest, spread, sens, cal };
+    const [spread, sens, cal, mk, ob] = await Promise.all([getJSON(manifest.data.forecast_spread),
+      getJSON(manifest.data.sensitivity_xg), getJSON(manifest.data.xg_calibration),
+      getJSON(manifest.data.market), getJSON(manifest.data.odds_backtest)]);
+    DATA = { fit, summary, fc, tr, bt, manifest, spread, sens, cal, mk, ob };
     render();
     let tmr;
     window.addEventListener("resize", () => { clearTimeout(tmr); tmr = setTimeout(render, 150); });

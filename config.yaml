@@ -222,6 +222,17 @@ style:
     - "Style fit predicting results is a hypothesis that has not been back-tested: description only."
 
 # Tracker (prompt 7)
+# Market benchmark (post-freeze, FIX_PROMPT session 4). Odds are read, never published.
+market:
+  margin_method: proportional         # chosen by hand (the usual default); the power method is reported as a check
+  odds_2026_27: [AvgCH, AvgCD, AvgCA] # market-average closing odds; Pinnacle left the files in July 2025
+  live_dir: data/raw/football_data_live   # fresh downloads; the frozen forecast's own inputs are never re-downloaded
+  live_seasons: [2025-26, 2026-27]    # ratings window starts at forecast.window_start, as in the forecast
+  ids_file: data/fd_team_ids.csv      # football-data name -> Transfermarkt id (market --ids)
+  united_alias: Man United
+  max_goals: 12                       # Poisson truncation; chosen by hand (mass beyond 12 is negligible)
+  half_life_days: 180                 # same recency weighting as the forecast's strength fit
+
 tracker:
   publication: derived_only        # or results_only. FotMob values are never published in either mode (docs/tracker_plan.md)
 

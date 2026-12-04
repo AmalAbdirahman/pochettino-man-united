@@ -25,8 +25,10 @@ Static copy of the page's generated summary, copied on 2026-12-04 from the froze
 `docs/data/fit.json` (style change; first committed 2026-11-20). The page builds these sentences from those files; if
 they ever disagree, the files win. `tests/test_readme_summary.py` checks every figure here against them.
 
-- Since the freeze: 0 points from 3 league matches, against a frozen 80% band of 1 to 7: outside the band, a
-  miss. (Tracker `docs/data/tracker.json`, copied 2026-12-04, after Newcastle away on 2 December.)
+<!-- tracker-line: rewritten by python -m pochettino_fit.tracker -->
+- Since the freeze: 0 points from 3 league matches, against a frozen 80% band of 1 to 7: outside the band, a miss.
+  (Tracker `docs/data/tracker.json`, copied 2026-12-04, after Newcastle United away.)
+<!-- /tracker-line -->
 - Compared with an average new coach, Pochettino adds an estimated +0.6 points over the rest of the season
   (80% range −5 to +6), which cannot be told apart from zero.
 - The model treats a manager it has little recent club data on as close to average, so ‘no detectable effect’
@@ -46,10 +48,12 @@ resources, not results or reputation (Ian Graham, *How to Win the Premier League
 1. **The fit:** the predicted change in United's style (his estimated effect minus Carrick's) for twelve
    metrics, with intervals; a weakness check; his estimated effect in every half-season he has managed.
 2. **The forecast:** final points with an average new coach and with Pochettino, his contribution (the
-   difference), final-position probabilities and every remaining fixture. The forecast file in
+   difference), what the betting market implies for final points, final-position probabilities and every
+   remaining fixture. The forecast file in
    `docs/forecasts/` is never edited. A later version would get a new date, and the original stays visible.
 3. **The tracker:** cumulative points against the frozen 50% and 80% bands, each match against its frozen
-   expectation (misses are labelled as misses), and an updated estimate of his effect.
+   expectation (misses are labelled as misses), an updated estimate of his effect, and the frozen forecast
+   scored against the betting market's closing odds, match by match (added after the freeze).
 4. **How much the data can tell us:** how many matches it would take to tell his effect from zero.
    This season will mostly show noise, and the page says so.
 5. **Method, limits and data:** a summary, the back-test, the limits and attribution.
@@ -78,6 +82,8 @@ python -m pochettino_fit.backtest         # back-test -> docs/data/backtest.json
 python -m pochettino_fit.forecast         # preview only; --freeze refuses to overwrite or to run after the first match
 python -m pochettino_fit.spread           # re-runs the frozen forecast in memory -> docs/data/forecast_spread.json
 python -m pochettino_fit.tracker          # after each new match -> docs/data/tracker.json (see docs/tracker_plan.md)
+python -m pochettino_fit.market --fetch   # closing-odds benchmark -> docs/data/market.json (odds stay local)
+python -m pochettino_fit.odds_backtest    # model against closing odds at past appointments (about 5 minutes)
 python -m pochettino_fit.export           # manifest only; every step above that writes docs/data refreshes it
 python -m pochettino_fit.inputs           # data/INPUTS.json: fingerprints of every input the frozen forecast used
 pytest -q                                 # fast tests, no network (slow ones are skipped by default)
@@ -86,7 +92,10 @@ python -m http.server 8000 --directory docs   # then open http://localhost:8000
 ```
 
 United's 2026-27 match statistics come from hand-collected FotMob notes in `data/raw/`, which are not in the
-repository. The tracker needs them, so a fresh clone can run everything except the tracker update.
+repository. The full tracker update needs them. A scheduled GitHub Action (`update`, daily and on demand) adds
+new results from football-data.co.uk without them: score, points against the frozen bands and the market
+scores. Each new match's npxG check shows as pending until the next local run, and the job commits nothing
+outside `docs/data/` and this README's tracker line (details in [docs/tracker_plan.md](docs/tracker_plan.md)).
 
 The slow tests take about 15 seconds on the machine that built this (2 tests, run 2026-12-04). CI runs them
 only on a manual run (Actions, "ci", "Run workflow"). The full synthetic recovery study in
@@ -110,7 +119,8 @@ To install: `pip install -r requirements.lock` then `pip install --no-deps -e .`
 See [docs/data_sources.md](docs/data_sources.md). In short: Understat (via an archive to April 2026),
 FPL expected goals via [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League)
 (post-freeze calibration only; data the Premier League's),
-transfermarkt-datasets (CC0), football-data.co.uk, Wikipedia (CC BY-SA 4.0) and FotMob. Raw
+transfermarkt-datasets (CC0), football-data.co.uk (results, and closing odds for the market benchmark: no
+odds are published), Wikipedia (CC BY-SA 4.0) and FotMob. Raw
 data stays in `data/raw/` and is never committed. ClubElo is listed in the sources table but **not used**:
 no league rating enters the model. FotMob data is never republished. The page shows only
 results and our own model outputs derived from it. All club and player names refer to real public match
@@ -127,6 +137,9 @@ data, and there are no photos, crests, logos or broadcaster branding.
 - The model cannot see staff, injuries, the dressing room or January transfers.
 - The style metrics have no possession, field tilt or big chances.
 - Whether style fit predicts results has not been back-tested, so the fit section is descriptive only.
+- Closing odds forecast match results better than the model: in a back-test at 482 past appointments the
+  market's log score was 0.026 lower (`docs/data/odds_backtest.json`, run 2026-12-04). The model forecasts
+  from the appointment date; the odds close just before each kick-off.
 
 ## Roadmap (not done yet)
 

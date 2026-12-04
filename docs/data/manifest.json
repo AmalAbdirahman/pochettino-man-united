@@ -8,8 +8,10 @@
     "model_summary": "data/model_summary.json",
     "forecast_spread": "data/forecast_spread.json",
     "sensitivity_xg": "data/sensitivity_xg.json",
-    "xg_calibration": "data/xg_calibration.json"
+    "xg_calibration": "data/xg_calibration.json",
+    "market": "data/market.json",
+    "odds_backtest": "data/odds_backtest.json"
   },
-  "built_from_commit": "9d4e4e5",
-  "uncommitted_changes": false
+  "built_from_commit": "07811b0",
+  "uncommitted_changes": true
 }

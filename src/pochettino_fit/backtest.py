@@ -113,15 +113,26 @@ def case_samples(
     noise = sim.Noise.make(n, len(rest), 1, rng)
     home = (rest.home_team == case.team).to_numpy()
     out = {"naive": naive_points(past, case.team, len(rest), n, rng)}
+    probs = {}
     for name, (shock, cal) in MODELS.items():
         s, kk = (st.shock_sd if shock else 0.0), (k if cal else 1.0)
         gh = sim.goals(lh, noise.z_home, noise.u_home, s, 1.0, pen, kk)
         ga = sim.goals(la, noise.z_away, noise.u_away, s, 1.0, pen, kk)
         out[name] = np.where(home, sim.points(gh, ga), sim.points(ga, gh)).sum(1)
+        # per-match home win / draw / away win chances from the same draws (no extra random numbers)
+        probs[name] = np.stack([(gh > ga).mean(0), (gh == ga).mean(0), (gh < ga).mean(0)], 1)
     actual = np.where(
         home, sim.points(rest.home_goals, rest.away_goals), sim.points(rest.away_goals, rest.home_goals)
     ).sum()
-    return {"samples": out, "actual": float(actual), "n_fix": len(rest), "k": k, "s": st.shock_sd}
+    return {
+        "samples": out,
+        "actual": float(actual),
+        "n_fix": len(rest),
+        "k": k,
+        "s": st.shock_sd,
+        "match_ids": rest.match_id.tolist(),
+        "probs": probs,
+    }
 
 
 def score_case(r: dict[str, Any], u: float) -> dict[str, dict[str, float]]:

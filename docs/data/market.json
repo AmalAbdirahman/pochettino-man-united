@@ -1,0 +1,111 @@
+{
+  "frozen_forecast": "2026-11-20.json",
+  "odds": "football-data.co.uk market-average closing 1X2 odds (AvgCH/AvgCD/AvgCA)",
+  "margin": "proportional (check: power)",
+  "frozen_final_points": {
+    "median": 50.0,
+    "80": [
+      39.0,
+      61.0
+    ]
+  },
+  "market_final_points": {
+    "at_freeze": {
+      "odds_before": "2026-11-20",
+      "odds_matches_used": 480,
+      "points_so_far": 8.0,
+      "remaining": 28,
+      "expected_points_remaining": 44.6584,
+      "final_points": {
+        "mean": 52.6584,
+        "median": 53.0,
+        "50": [
+          48.0,
+          57.0
+        ],
+        "80": [
+          44.0,
+          61.0
+        ]
+      }
+    },
+    "latest": {
+      "odds_before": "2026-12-04",
+      "odds_matches_used": 510,
+      "points_so_far": 8.0,
+      "remaining": 25,
+      "expected_points_remaining": 40.1383,
+      "final_points": {
+        "mean": 48.1383,
+        "median": 48.0,
+        "50": [
+          44.0,
+          52.0
+        ],
+        "80": [
+          40.0,
+          56.0
+        ]
+      }
+    }
+  },
+  "matches": [
+    {
+      "date": "2026-11-22",
+      "opponent": "Liverpool FC",
+      "venue": "away",
+      "goals_for": 0,
+      "goals_against": 4,
+      "points": 0,
+      "better_log_score": "market"
+    },
+    {
+      "date": "2026-11-28",
+      "opponent": "Brentford FC",
+      "venue": "home",
+      "goals_for": 0,
+      "goals_against": 4,
+      "points": 0,
+      "better_log_score": "market"
+    },
+    {
+      "date": "2026-12-02",
+      "opponent": "Newcastle United",
+      "venue": "away",
+      "goals_for": 1,
+      "goals_against": 2,
+      "points": 0,
+      "better_log_score": "market"
+    }
+  ],
+  "running": [
+    {
+      "matches": 1,
+      "model_brier": 0.3838,
+      "model_log_loss": 0.6997,
+      "market_brier": 0.3231,
+      "market_log_loss": 0.6238,
+      "market_check_brier": 0.3055,
+      "market_check_log_loss": 0.6002
+    },
+    {
+      "matches": 2,
+      "model_brier": 0.5593,
+      "model_log_loss": 0.9243,
+      "market_brier": 0.5083,
+      "market_log_loss": 0.8713,
+      "market_check_brier": 0.5012,
+      "market_check_log_loss": 0.8608
+    },
+    {
+      "matches": 3,
+      "model_brier": 0.5778,
+      "model_log_loss": 0.9467,
+      "market_brier": 0.5184,
+      "market_log_loss": 0.8839,
+      "market_check_brier": 0.5114,
+      "market_check_log_loss": 0.8736
+    }
+  ],
+  "note": "Derived from football-data.co.uk closing odds; no odds or per-match market probabilities are published. The market band covers match outcomes only (no rating uncertainty), so it is narrower than the frozen band, which also carries the model's parameter uncertainty."
+}

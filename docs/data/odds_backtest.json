@@ -1,0 +1,158 @@
+{
+  "what": "Per-match win/draw/loss chances at past mid-season appointments: the forecast machinery against closing odds, on the same matches. Lower is better for both scores; differences are model minus market, so a positive difference means the market did better.",
+  "forecast_model": "xg_raw",
+  "margin_method": "proportional",
+  "interval_level": 0.9,
+  "interval_method": "bootstrap over appointments",
+  "model_matches": 9743,
+  "matched_share": 0.9998973622087652,
+  "pinnacle_closing": {
+    "xg_cal": {
+      "matches": 9742,
+      "cases": 482,
+      "model_brier": 0.5903959023950478,
+      "market_brier": 0.5729319058150419,
+      "model_log_loss": 0.9909267843018577,
+      "market_log_loss": 0.965000654553033,
+      "brier_difference": 0.01746399658000591,
+      "brier_difference_interval": [
+        0.014663242225777794,
+        0.02023637358149757
+      ],
+      "log_loss_difference": 0.025926129748824522,
+      "log_loss_difference_interval": [
+        0.021623345386338377,
+        0.030117256025367505
+      ]
+    },
+    "xg_raw": {
+      "matches": 9742,
+      "cases": 482,
+      "model_brier": 0.5902721685929636,
+      "market_brier": 0.5729319058150419,
+      "model_log_loss": 0.9907799772075429,
+      "market_log_loss": 0.965000654553033,
+      "brier_difference": 0.017340262777921698,
+      "brier_difference_interval": [
+        0.014466239088094945,
+        0.020157374193558245
+      ],
+      "log_loss_difference": 0.025779322654509797,
+      "log_loss_difference_interval": [
+        0.021442163900939632,
+        0.030041363800909885
+      ]
+    },
+    "xg_shock_cal": {
+      "matches": 9742,
+      "cases": 482,
+      "model_brier": 0.5925482872652071,
+      "market_brier": 0.5729319058150419,
+      "model_log_loss": 0.9944660675712614,
+      "market_log_loss": 0.965000654553033,
+      "brier_difference": 0.01961638145016525,
+      "brier_difference_interval": [
+        0.01676157629160878,
+        0.022420532870624246
+      ],
+      "log_loss_difference": 0.029465413018228432,
+      "log_loss_difference_interval": [
+        0.02517956506259075,
+        0.03373399943205771
+      ]
+    },
+    "xg_shock_raw": {
+      "matches": 9742,
+      "cases": 482,
+      "model_brier": 0.5924375792107487,
+      "market_brier": 0.5729319058150419,
+      "model_log_loss": 0.9943614952491526,
+      "market_log_loss": 0.965000654553033,
+      "brier_difference": 0.019505673395706837,
+      "brier_difference_interval": [
+        0.01670040421898672,
+        0.02228463676296948
+      ],
+      "log_loss_difference": 0.02936084069611953,
+      "log_loss_difference_interval": [
+        0.02511974722491522,
+        0.033496920720219384
+      ]
+    }
+  },
+  "average_closing": {
+    "xg_cal": {
+      "matches": 5749,
+      "cases": 286,
+      "model_brier": 0.5942121057940771,
+      "market_brier": 0.5759722155046826,
+      "model_log_loss": 0.9965097776199271,
+      "market_log_loss": 0.9695153594396159,
+      "brier_difference": 0.01823989028939444,
+      "brier_difference_interval": [
+        0.014543175016270483,
+        0.022214139941625237
+      ],
+      "log_loss_difference": 0.026994418180311303,
+      "log_loss_difference_interval": [
+        0.021527781363531208,
+        0.03299032178032025
+      ]
+    },
+    "xg_raw": {
+      "matches": 5749,
+      "cases": 286,
+      "model_brier": 0.5939068941450343,
+      "market_brier": 0.5759722155046826,
+      "model_log_loss": 0.9961274226502224,
+      "market_log_loss": 0.9695153594396159,
+      "brier_difference": 0.01793467864035161,
+      "brier_difference_interval": [
+        0.014164016034685912,
+        0.022050309433796746
+      ],
+      "log_loss_difference": 0.026612063210606426,
+      "log_loss_difference_interval": [
+        0.021028143073263783,
+        0.03276674653006927
+      ]
+    },
+    "xg_shock_cal": {
+      "matches": 5749,
+      "cases": 286,
+      "model_brier": 0.5957749127310322,
+      "market_brier": 0.5759722155046826,
+      "model_log_loss": 0.9991264189405789,
+      "market_log_loss": 0.9695153594396159,
+      "brier_difference": 0.019802697226349482,
+      "brier_difference_interval": [
+        0.01620418860836179,
+        0.023507497626195945
+      ],
+      "log_loss_difference": 0.02961105950096302,
+      "log_loss_difference_interval": [
+        0.024320029295404423,
+        0.034999246552305456
+      ]
+    },
+    "xg_shock_raw": {
+      "matches": 5749,
+      "cases": 286,
+      "model_brier": 0.5953357318641742,
+      "market_brier": 0.5759722155046826,
+      "model_log_loss": 0.9986247124077545,
+      "market_log_loss": 0.9695153594396159,
+      "brier_difference": 0.019363516359491587,
+      "brier_difference_interval": [
+        0.01585193072006673,
+        0.02299285384126457
+      ],
+      "log_loss_difference": 0.029109352968138765,
+      "log_loss_difference_interval": [
+        0.02386503960052143,
+        0.03455060288906268
+      ]
+    }
+  },
+  "sources": "Closing odds from football-data.co.uk season files (read locally; no odds published)."
+}

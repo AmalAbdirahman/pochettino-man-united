@@ -80,12 +80,18 @@ python -m pochettino_fit.spread           # re-runs the frozen forecast in memor
 python -m pochettino_fit.tracker          # after each new match -> docs/data/tracker.json (see docs/tracker_plan.md)
 python -m pochettino_fit.export           # manifest only; every step above that writes docs/data refreshes it
 python -m pochettino_fit.inputs           # data/INPUTS.json: fingerprints of every input the frozen forecast used
-pytest -q
+pytest -q                                 # fast tests, no network (slow ones are skipped by default)
+pytest -q -m slow                         # slow recovery tests: small PyMC fits that must recover known effects
 python -m http.server 8000 --directory docs   # then open http://localhost:8000
 ```
 
 United's 2026-27 match statistics come from hand-collected FotMob notes in `data/raw/`, which are not in the
 repository. The tracker needs them, so a fresh clone can run everything except the tracker update.
+
+The slow tests take about 15 seconds on the machine that built this (2 tests, run 2026-12-04). CI runs them
+only on a manual run (Actions, "ci", "Run workflow"). The full synthetic recovery study in
+[docs/recovery.md](docs/recovery.md) is a separate, much longer run (`python -m pochettino_fit.recovery`), not a
+test.
 
 `data/INPUTS.json` records the path, SHA-256, size, row count, source and date of every file the frozen
 forecast read (90 files; no data values). `pytest tests/test_inputs.py` checks the files on your machine against

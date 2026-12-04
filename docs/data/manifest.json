@@ -8,6 +8,6 @@
     "model_summary": "data/model_summary.json",
     "forecast_spread": "data/forecast_spread.json"
   },
-  "built_from_commit": "b7521ea",
+  "built_from_commit": "29f730f",
   "uncommitted_changes": false
 }

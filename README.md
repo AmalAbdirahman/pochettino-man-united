@@ -78,12 +78,17 @@ python -m pochettino_fit.forecast         # preview only; --freeze refuses to ov
 python -m pochettino_fit.spread           # re-runs the frozen forecast in memory -> docs/data/forecast_spread.json
 python -m pochettino_fit.tracker          # after each new match -> docs/data/tracker.json (see docs/tracker_plan.md)
 python -m pochettino_fit.export           # manifest only; every step above that writes docs/data refreshes it
+python -m pochettino_fit.inputs           # data/INPUTS.json: fingerprints of every input the frozen forecast used
 pytest -q
 python -m http.server 8000 --directory docs   # then open http://localhost:8000
 ```
 
 United's 2026-27 match statistics come from hand-collected FotMob notes in `data/raw/`, which are not in the
 repository. The tracker needs them, so a fresh clone can run everything except the tracker update.
+
+`data/INPUTS.json` records the path, SHA-256, size, row count, source and date of every file the frozen
+forecast read (90 files; no data values). `pytest tests/test_inputs.py` checks the files on your machine against
+it and skips those you do not have, so you can confirm a local rebuild starts from the same inputs.
 
 ## Data and terms
 

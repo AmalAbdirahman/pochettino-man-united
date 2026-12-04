@@ -30,7 +30,7 @@ def test_readme_summary_matches_json() -> None:
         f"rest of this season is {fc['united_now']['remaining']}.",
     ]
     if c["80"][0] <= 0 <= c["80"][1]:
-        expected.append("'no detectable effect' means 'not enough evidence', not 'average'.")
+        expected.append("‘no detectable effect’ means ‘not enough evidence’, not ‘average’.")
     tr = json.loads((ROOT / "docs/data/tracker.json").read_text(encoding="utf-8"))["cumulative_points"]
     expected.append(
         f"Since the freeze: {tr['actual']} points from {tr['matches']} league matches, against a "

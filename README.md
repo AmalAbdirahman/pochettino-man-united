@@ -29,8 +29,8 @@ they ever disagree, the files win. `tests/test_readme_summary.py` checks every f
   miss. (Tracker `docs/data/tracker.json`, copied 2026-12-04, after Newcastle away on 2 December.)
 - Compared with an average new coach, Pochettino adds an estimated +0.6 points over the rest of the season
   (80% range −5 to +6), which cannot be told apart from zero.
-- The model treats a manager it has little recent club data on as close to average, so 'no detectable effect'
-  means 'not enough evidence', not 'average'.
+- The model treats a manager it has little recent club data on as close to average, so ‘no detectable effect’
+  means ‘not enough evidence’, not ‘average’.
 - The frozen forecast has United finishing on 50 points (80% range 39 to 61), with a median position of 11th.
 - The clearest style change the model predicts is PPDA (lower = more pressing): from 11.6 under Carrick
   (model estimate, Understat data to 13 April 2026) to 9.0 under him, the largest of 2 changes whose 80%

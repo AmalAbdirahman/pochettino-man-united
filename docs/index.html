@@ -55,13 +55,14 @@ h3 { font-size: 1.0625rem; margin: 40px 0 8px; font-weight: 500; }
 .note { color: var(--muted); font-size: 0.875rem; max-width: 40rem; margin: 0 0 12px; }
 .card { background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; padding: 20px; margin: 12px 0; }
 .num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.path { white-space: nowrap; }
 /* seal: the signature detail */
 .seal { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 400; color: var(--text-2);
   border: 1px solid var(--axis); border-radius: 4px; padding: 4px 8px; white-space: nowrap; }
 /* lead figure + ledger: one number leads, the rest are rows */
-.lead { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; margin: 12px 0; }
+.lead { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; margin: 12px 0; align-items: start; }
 .lead-fig { background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; padding: 20px;
-  display: flex; flex-direction: column; justify-content: center; }
+  display: flex; flex-direction: column; }
 .lead-fig .label { color: var(--text-2); font-size: 0.875rem; }
 .lead-fig .value { font-size: 3.5rem; line-height: 1; font-weight: 500; letter-spacing: -0.02em; margin: 12px 0 8px; }
 .lead-fig .detail { font-family: var(--mono); font-size: 12px; color: var(--muted); }
@@ -129,7 +130,7 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
     <section id="summary" aria-labelledby="summary-h">
       <h2 id="summary-h">In short</h2>
       <ul class="headline" id="headline"></ul>
-      <p class="note">Generated from the tracker (docs/data/tracker.json), the frozen forecast (docs/forecasts/2026-11-20.json) and the style fit (docs/data/fit.json).</p>
+      <p class="note">Generated from the tracker (<span class="path">docs/data/tracker.json</span>), the frozen forecast (<span class="path">docs/forecasts/2026-11-20.json</span>) and the style fit (<span class="path">docs/data/fit.json</span>).</p>
     </section>
 
     <section id="fit" aria-labelledby="fit-h">
@@ -220,7 +221,7 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
       <h3>Limits</h3>
       <ul class="plain" id="limits">
         <li>Public data only, league matches only. No cups or European games.</li>
-        <li>xG providers are mixed without calibration: the strength window combines Understat xG (to 18 April 2026) with FotMob-based xG for 2026-27, and no season is covered by both. A shared shift between them largely cancels in xG differences; a difference in spread does not.</li>
+        <li>The frozen forecast mixes xG providers: Understat xG (to 18 April 2026) and FotMob-based xG for 2026-27. Measured after the freeze on 2025-26, Opta-based xG runs about 7% lower than Understat's with 0.91 times its spread; re-runs move United's median final points by 2 with calibrated inputs and by 5 with 2026-27 data only (section 2).</li>
         <li>Comparing managers across leagues assumes an effect in xG difference means the same in every league. No league rating is used.</li>
         <li>The model cannot see staff, injuries, the dressing room or January transfers.</li>
       </ul>
@@ -230,6 +231,7 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
         <li>Understat shot data, via the pannadata archive (to 18 April 2026).</li>
         <li>transfermarkt-datasets (CC0): league games, managers, squad values.</li>
         <li>football-data.co.uk: results, shots and corners.</li>
+        <li>Fantasy Premier League, via the vaastav/Fantasy-Premier-League archive (data: Premier League): team xG and missed penalties, for the post-freeze calibration and sensitivity runs only. Only derived figures are shown.</li>
         <li>FotMob: United's 2026-27 match statistics, used locally only. Never republished; this page shows only model outputs derived from them.</li>
         <li>Wikipedia (CC BY-SA 4.0): 2026-27 head coaches and United's squad.</li>
       </ul>
@@ -423,7 +425,7 @@ function drawRecord(summary, lv) {
     const first = blocks.find((b) => idx(b) === g.start).block, last = blocks.find((b) => idx(b) === g.end).block;
     const span = blockSeason(first) === blockSeason(last) ? blockSeason(first) : `${Math.floor(first / 2)}–${String(Math.floor(last / 2) + 1).slice(2)}`;
     const room = (x(g.end) - x(g.start)) + step * 0.8;
-    if (room >= 56 || groups.length === 1) text(svg, (x(g.start) + x(g.end)) / 2, top + plotH + 45, span, { "text-anchor": "middle", fill: css("--muted"), "font-size": 10.5 });
+    if (room >= 56 || groups.length === 1) text(svg, (x(g.start) + x(g.end)) / 2, top + plotH + 45, span, { "text-anchor": "middle", fill: css("--muted"), "font-size": 11 });
   });
   for (const b of blocks) {
     const cx = x(idx(b));
@@ -457,7 +459,7 @@ function fitSection(fit, summary) {
   drawStyle(fit);
   const wk = $("weakness"); wk.replaceChildren();
   ledger(wk, Object.values(fit.weakness_check).map((m) => [
-    m.label.replace(" (level or one-goal states)", " (close game states)"), pct(m.p_improves),
+    m.label.replace(" (level or one-goal states)", ""), pct(m.p_improves),
     `chance it improves · change ${sgn(m.change.mean, 3)}, ${pct(fit.interval)} ${range(m.change.interval, 3, true)}`]));
   drawRecord(summary, fit.interval);
   $("fit-caveat").textContent = pe[pe.length - 1];
@@ -500,9 +502,9 @@ function drawPosition(fc) {
   const hi = Math.max(...Object.values(pp)) * 1.1;
   const y = (v) => top + plotH - v / hi * plotH;
   const step = (w - left - right) / pos.length, bw = Math.min(24, step - 2);
-  for (const t of niceTicks(0, hi, 4)) {
+  for (const t of niceTicks(0, hi * 100, 5).map((v) => v / 100)) {
     svgEl("line", { x1: left, x2: w - right, y1: y(t), y2: y(t), stroke: t === 0 ? css("--axis") : css("--grid") }, svg);
-    text(svg, left - 6, y(t) + 4, Math.round(t * 100) + "%", { "text-anchor": "end", fill: css("--muted"), "font-size": 11, class: "tk" });
+    text(svg, left - 6, y(t) + 4, tick(t * 100, false) + "%", { "text-anchor": "end", fill: css("--muted"), "font-size": 11, class: "tk" });
   }
   for (const p of pos) {
     const cx = left + (p - 0.5) * step, v = pp[p], hgt = y(0) - y(v);
@@ -597,7 +599,7 @@ function trackerSection(tr, fc) {
     `frozen 80% band ${range(c["80"], 0)} · ${c.inside_80 ? "inside the band" : "outside the band, a miss"}`);
   if (e) ledger(t, [
     ["Matches inside their npxG interval", pct(tr.inside_interval_share), `${pct(tr.matches[0].interval)} intervals, so expect about ${pct(tr.matches[0].interval)}`],
-    ["His effect, updated", sgn(e.mean), `80% ${range(e["80"], 2, true)}, before United ${sgn(e.prior_mean)}`],
+    ["His effect, updated", sgn(e.mean), `80% ${range(e["80"], 2, true)}, ${sgn(e.prior_mean)} at the freeze`],
     ["Chance his effect is positive", pct(e.p_positive), "after the matches so far"]]);
   else ledger(t, [["Expected points so far (frozen)", fmt(tr.matches.reduce((a, m) => a + m.expected_points, 0), 1), "sum over the matches played"]]);
   const card = el("div", undefined, "card"); body.append(card);
@@ -617,7 +619,8 @@ function trackerSection(tr, fc) {
 function sensitivitySection(s, cal) {
   const names = { a_current_inputs: "Current (frozen)", b_calibrated_gap_filled: "Calibrated, gaps filled",
     c_2026_27_only: "2026-27 only" };
-  $("sens-note").textContent = `The frozen forecast stays as it is. These re-runs of the ${dateText(s.frozen_forecast)} forecast use its code, seed and squad with different xG inputs, to show how much the documented input weaknesses could move it. "Calibrated, gaps filled": Opta xG (FPL) fills the late-2025-26 matches with no Understat xG and replaces the 2026-27 inputs, all mapped onto Understat's scale, with penalties per match where known. "2026-27 only": the strength fit uses this season's matches alone. Figures from docs/data/sensitivity_xg.json.`;
+  $("sens-note").textContent = `The frozen forecast stays as it is. These re-runs of the ${dateText(s.frozen_forecast)} forecast use its code, seed and squad with different xG inputs, to show how much the documented input weaknesses could move it. "Calibrated, gaps filled": Opta xG (FPL) fills the late-2025-26 matches with no Understat xG and replaces the 2026-27 inputs, all mapped onto Understat's scale, with penalties per match where known. "2026-27 only": the strength fit uses this season's matches alone. Figures from `;
+  $("sens-note").append(el("span", "docs/data/sensitivity_xg.json", "path"), ".");
   table($("table-sens"), ["Inputs", "United final points (median)", "80% range", "His contribution (mean)", "80% range"],
     Object.entries(s.variants).map(([k, v]) => [names[k] || k, fmt(v.final_points_median, 0), range(v.final_points_80, 0),
       sgn(v.contribution_mean, 2), range(v.contribution_80, 0, true)]), [1, 2, 3, 4]);
@@ -642,7 +645,7 @@ function detectSection(fc) {
 // ---------- 5. method ----------
 function methodSection(bt, fit, fc, manifest) {
   const b = bt.summary;
-  $("backtest-line").textContent = `Back-test on ${b.cases} mid-season appointments in the big five leagues (2015-16 to 2024-25): the model's 80% points intervals contained the outcome in ${pct(b.best.coverage80)} of cases and its 50% intervals in ${pct(b.best.coverage50)}, against ${pct(b.naive.coverage80)} and ${pct(b.naive.coverage50)} for a results-only model. Manager terms were not part of the back-test (${b.not_tested}).`;
+  $("backtest-line").textContent = `Back-test on ${b.cases} mid-season appointments in the big five leagues (2015-16 to 2024-25): the model's 80% points intervals contained the outcome in ${pct(b.best.coverage80)} of cases and its 50% intervals in ${pct(b.best.coverage50)}, against ${pct(b.naive.coverage80)} and ${pct(b.naive.coverage50)} for a results-only model. Not part of the back-test: ${b.not_tested}.`;
   const ul = $("limits");
   ul.querySelectorAll("li.gen").forEach((li) => li.remove());
   for (const s of [...fit.limits, fc.squad_freeze]) ul.append(el("li", s, "gen"));
@@ -670,7 +673,7 @@ function headline(fc, fit, tr) {
   const lines = [
     trackerLine(tr),
     `Compared with an average new coach, Pochettino adds an estimated ${sgn(c.mean, 1)} points over the rest of the season (80% range ${range(c["80"], 0, true)})${zero ? ", which cannot be told apart from zero" : ""}.`,
-    ...(zero ? ["The model treats a manager it has little recent club data on as close to average, so 'no detectable effect' means 'not enough evidence', not 'average'."] : []),
+    ...(zero ? ["The model treats a manager it has little recent club data on as close to average, so ‘no detectable effect’ means ‘not enough evidence’, not ‘average’."] : []),
     `The frozen forecast has United finishing on ${fmt(p.final_points.median, 0)} points (80% range ${range(p.final_points["80"], 0)}), with a median position of ${fmt(p.median_position, 0)}th.`,
     clear.length
       ? `The clearest style change the model predicts is ${clear[0].label}: from ${fmt(clear[0].united_now.mean, 1)} under Carrick (model estimate, ${periodText(fit, clear[0].source)}) to ${fmt(clear[0].united_under_pochettino.mean, 1)} under him${clear.length > 1 ? `, the largest of ${clear.length} changes` : ", the only change"} whose ${pct(lv)} interval excludes zero.`

@@ -59,6 +59,15 @@ sources:
   football_data:              # football-data.co.uk results; HxG/AxG only from 2026-27 (provider unstated)
     base: https://football-data.co.uk/mmz4281
     leagues: {ENG: E0, ESP: SP1, GER: D1, ITA: I1, FRA: F1}
+  fpl:                        # vaastav/Fantasy-Premier-League (code MIT; data the Premier League's). Terms
+                              # checked 2026-12-04: personal use only, no redistribution, so derived figures only.
+    base: https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data
+    seasons: [2025-26, 2026-27]
+    files: [gws/merged_gw.csv, fixtures.csv, teams.csv]
+  transfermarkt_2026_09:      # later transfermarkt-datasets release (Last-Modified 2026-09-05), own folder so the
+                              # files the frozen forecast read stay untouched; used for 2026-27 penalty goals only
+    base: https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data
+    files: [game_events.csv.gz, games.csv.gz]
   clubelo:                    # league-average Elo only; one snapshot per season start
     base: http://api.clubelo.com
     snapshot_day: "08-01"
@@ -168,6 +177,15 @@ forecast:
        team-match (penalties per match are not in that source)."
     - "Dixon-Coles low-score correction not used."
     - "5c: the match-level xG shock is switched off because the back-test did not support it."
+
+# FPL team xG (session 3, post-freeze): FPL club names that our name matching cannot work out (chosen by hand)
+fpl:
+  aliases:
+    Man Utd: Manchester United
+    Man City: Manchester City
+    Spurs: Tottenham Hotspur
+    "Nott'm Forest": Nottingham Forest
+    Wolves: Wolverhampton Wanderers
 
 # Back-test of the forecast machinery (prompt 6)
 backtest:

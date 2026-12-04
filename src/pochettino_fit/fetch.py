@@ -34,9 +34,13 @@ def planned_downloads(cfg: dict[str, Any]) -> list[tuple[str, str, str]]:
     """(source, url, local filename) for every file to fetch."""
     src = cfg["sources"]
     out: list[tuple[str, str, str]] = []
-    for name in ("understat_archive", "transfermarkt"):
+    for name in ("understat_archive", "transfermarkt", "transfermarkt_2026_09"):
         for f in src[name]["files"]:
             out.append((name, f"{src[name]['base']}/{f}", f))
+    fpl = src["fpl"]
+    for season in fpl["seasons"]:
+        for f in fpl["files"]:
+            out.append(("fpl", f"{fpl['base']}/{season}/{f}", f"{season}_{f.replace('/', '_')}"))
     fd = src["football_data"]
     for season in seasons_from(cfg["scope"]["first_season"], cfg["appointment"]["season"]):
         code = football_data_season_code(season)

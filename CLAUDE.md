@@ -1,74 +1,64 @@
-# CLAUDE.md: Pochettino at United (fit, forecast, tracker)
+# CLAUDE.md: Pochettino at United (fit, frozen forecast, tracker)
 
 ## What this is
-Mauricio Pochettino was appointed Manchester United head coach on 13 November 2026 (starting 18 November, deal to summer 2029), after Michael Carrick was sacked following the club's worst start since 1986.
+A statistical model of Manchester United's underlying performance under Mauricio Pochettino (appointed 13 November 2026, first league match 22 November 2026). Three parts:
+1. **Fit:** the predicted change in United's style (his estimated effect minus Carrick's) and a weakness check.
+2. **Frozen forecast:** `docs/forecasts/2026-11-20.json`, committed before his first league match. It is the project's proof of honesty.
+3. **Tracker:** after every league match, reality against the frozen forecast and against the betting market, whatever it shows.
 
-The project answers three questions, in this order:
-1. **Fit:** how well do Pochettino's teams' habits match what this United squad does, and does his record address United's specific weaknesses (transition defending, chance quality conceded, set pieces)?
-2. **Forecast:** a pre-registered prediction of United's underlying performance and points for the rest of the 2026-27 Premier League season, published BEFORE his first league match (commit timestamp is the proof).
-3. **Tracker:** after each league match, update the estimate (Bayesian updating) and compare reality with the forecast, publicly, whatever it shows.
+The project is in its **maintenance phase**: the model is built; the work now is keeping the tracker current, fixing documented weaknesses, and recording every change honestly.
 
-Inspired by the way Liverpool's research team judged managers on underlying performance relative to resources, not results or reputation (Ian Graham, *How to Win the Premier League*).
-
-## The central statistical point
-United have under-performed their xG by about 5 points this season. Some improvement is expected under ANY coach (regression to the mean). The forecast must separate:
-- baseline: United's expected performance with an average replacement coach (Elo strength + regression of finishing luck + typical new-coach effect), and
-- Pochettino's estimated effect on top of that, with its uncertainty.
-Never credit Pochettino with improvement the baseline already predicts.
+## The two rules that override everything
+1. **Never modify `docs/forecasts/2026-11-20.json`** or anything needed to reproduce it. `tests/test_frozen_forecast.py` checks its SHA-256. A new forecast gets a new dated file; the original stays.
+2. **Never publish FotMob values.** FotMob data (United 2026-27 xG, shots, chance quality) stays in `data/raw/` (git-ignored). Only our own model outputs derived from it may be published, with attribution. The same rule applies to raw odds, raw FPL files and any other third-party raw data.
 
 ## Honesty rules
-1. Every number on the page comes from a real run. No hand-typed figures.
-2. Uncertainty on everything: intervals, not single numbers.
-3. The forecast is frozen once published. Later changes go in a new, dated version; the original stays visible.
-4. Report forecast misses as prominently as hits.
-5. Call it a statistical model, not AI. No photos, crests, logos or broadcaster branding.
-6. Respect data terms. FotMob data stays in `data/raw/` (git-ignored) and is never republished; publish only our own derived figures, with attribution. Check every other source's terms before downloading.
-7. Limits on the page: public data only, league matches only, xG models differ by source, things the model cannot see (staff, injuries, dressing room).
+1. Every number on the page and in the README comes from a real run and a JSON file. No hand-typed figures; static README copies must name the file and date they were copied from.
+2. Intervals on every estimate.
+3. Misses are reported as prominently as hits.
+4. Every change after the freeze gets a dated entry in `docs/deviations.md`, saying what changed, why, and whether it affects the frozen numbers.
+5. Call it a statistical model, not AI. The code was written with an AI coding assistant; say so in the README.
+6. Label every period honestly: never call 2025-26 data "now".
+7. No crests, logos, photos or broadcaster branding.
 
-## Method (full maths in docs/methods.md, version 2)
-1. Unit: one LEAGUE match, ONE row per match (home team's view), never two mirrored rows. No cups or European games. Outcome y = home npxG minus away npxG per 90 at 11 v 11; truncate at the first red card and weight by minutes.
-2. Single-stage pairwise model (no two-stage Elo residuals):
-   y = h(league, season) + (team strength_home - team strength_away) + (manager effect_home - manager effect_away) + (tenure effect_home - tenure effect_away) + beta * (recent luck_home - recent luck_away) + noise.
-   - team strength = league offset + club effect + b * lagged log squad value (pre-season value, so a manager's own success does not leak in);
-   - league offsets: hierarchical, anchored by the league-average ClubElo per season (an exogenous bridge between leagues; never team-level Elo);
-   - home advantage varies by league and season (2020-21 behind closed doors);
-   - recent luck = goals minus xG over the previous 10 league matches, so new-manager bounces are measured net of regression to the mean.
-3. Manager effect = long-run level mu_m + Ornstein-Uhlenbeck deviation with decay rate gamma > 0 (rho^dt = exp(-gamma dt)), discretised per half-season block, not per match. Partial pooling, non-centred PyMC. International spells enter as a separate noisier observation scaled by lambda (wide prior), for the effect only, never for style.
-4. United profile: 2025-26 and 2026-27 league matches, recency-weighted, using fast-stabilising metrics; shot-based metrics in level or one-goal game states where possible.
-5. Finishing: phi_p estimated with variance proportional to npxG_p (Bernoulli shot noise, about 0.85 * npxG_p), tight prior (sd about 0.05); team multiplier from the current squad's xG shares.
-6. Style: predict United's style under Pochettino as United club level + his style effect, and compare with United's current style (club level + outgoing manager's effect). The quantity of interest is the predicted CHANGE (his effect minus the outgoing manager's), measured with the inverse correlation matrix and propagated over posterior draws. Do not rescale shrunk effects by their spread.
-7. Forecast: log-link attack and defence model for npxG (no negative rates), with a match-level xG shock before the Poisson goal draw (overdispersion). United's baseline = current xG-based strength MINUS the outgoing manager's estimated effect and tenure effect; then add (a) an average new manager (baseline run) or (b) Pochettino's effect (Pochettino run), each with the year-one tenure effect. His contribution = run (b) minus run (a). Squad frozen at the freeze date.
-8. Detectability: state how many matches are needed to separate his effect from zero.
-9. Tracker: refit after each match; chance quality conceded panel; frozen forecast never edited.
-10. Validation: synthetic recovery test (known effects, including drifting ones); back-test on past mid-season appointments with coverage, PIT and log score; keep a component only if it helps.
+## What the code actually does (keep this section true)
+- **Data:** league matches from Transfermarkt datasets (to 2025-26) and football-data.co.uk (2026-27); npxG from the Understat archive (to 18 April 2026); United 2026-27 npxG from local FotMob notes; other teams' 2026-27 xG from football-data minus a flat penalty rate. ClubElo is **not used**.
+- **Manager model:** one row per match (home view), npxG difference per 90 at 11 v 11 (cut at the first red card); club effect, lagged log squad value, manager effect = long-run level + Ornstein-Uhlenbeck deviation per half-season block, tenure-year effect, recent-luck term; international spells as a noisier observation. Non-centred PyMC. The league offset cancels within leagues and is **not estimated**; cross-league comparison rests on managers who moved leagues.
+- **Forecast:** recency-weighted log-link attack/defence GLM on npxG (window from 2025-07-01, half-life 180 days); United's outgoing manager and tenure effects stripped, then an average new coach (baseline) or Pochettino added; Poisson goals. Deviations from the plan are listed inside the frozen file.
+- **Known weaknesses (documented, being fixed):** three xG sources with no calibration; missing xG for late 2025-26; flat penalty xG for other teams in 2026-27; club effect constant over time; long-run manager effects slightly overconfident in the recovery test; "no detectable effect" partly reflects the model forgetting old spells.
 
 ## Stack
-- Python 3.12, pandas, numpy, scipy, statsmodels, PyMC, matplotlib. `pyproject.toml`, `ruff`, `pytest`.
-- Front end: static `docs/index.html` with inline CSS and JS, reading `docs/data/*.json`. No CDN. Dark theme.
-- GitHub Actions runs `pytest -q`. A second workflow may rebuild the tracker JSON when I push new match data (never auto-scrapes).
+- Python 3.12; pandas, numpy, scipy, statsmodels, PyMC, arviz, matplotlib. `pyproject.toml` with pinned versions (lock file), `ruff` (check and format), `pytest`.
+- Front end: static `docs/index.html`, inline CSS and JS, reading `docs/data/*.json`. No CDN. Served by GitHub Pages from `docs/`.
+- GitHub Actions: CI (ruff, pytest) and a scheduled tracker update that never touches FotMob data or the frozen forecast.
 
 ## Layout
 ```
-data/raw/            downloaded or hand-collected source data (git-ignored)
-data/                spells.csv, managers_2026_27.csv, international_matches.csv, small derived tables with sources
-src/pochettino_fit/  fetch.py features.py strength_model.py manager_model.py profile.py fit.py forecast.py tracker.py backtest.py export.py
-docs/                index.html, methods.md, data/*.json, forecasts/ (frozen, dated forecast files)
+data/raw/            third-party raw data (git-ignored, never published)
+data/                hand files with a source per row, INPUTS.json (input fingerprints), processed/
+src/pochettino_fit/  pipeline modules
+docs/                index.html, methods.md, deviations.md, data_sources.md, tracker_plan.md, data/*.json, forecasts/
 tests/
 config.yaml
 ```
 
 ## Commands
 ```
-python -m pochettino_fit.fetch
-python -m pochettino_fit.manager_model
-python -m pochettino_fit.fit
-python -m pochettino_fit.forecast --freeze     # writes docs/forecasts/<date>.json; refuses to overwrite
-python -m pochettino_fit.tracker               # after each new match
-python -m pochettino_fit.backtest
-python -m pochettino_fit.export
-pytest -q
+pip install -e ".[dev]"
+python -m pochettino_fit.tracker        # after each new match
+python -m pochettino_fit.export         # rebuild page data and manifest
+pytest -q                               # fast tests (includes the frozen-forecast SHA test)
+pytest -q -m slow                       # recovery tests
+ruff check . && ruff format --check .
 python -m http.server 8000 --directory docs
 ```
 
+## Working rules
+1. One task per session. Plan first, wait for "go".
+2. Tests first for any behaviour change; pytest must pass with no network.
+3. Thresholds and constants live in `config.yaml` with a comment saying where the value came from (fitted, literature, or chosen by hand). No hand-set constant may be described as "calibrated".
+4. Check a data source's terms before downloading it, and tell me.
+5. Small commits with clear messages. Never rewrite published history (the frozen forecast names a commit).
+
 ## Definition of done (every task)
-pytest passes, the command to see it working is given, anything skipped or uncertain is listed, and the work is committed.
+Tests and ruff pass; you gave me the command to see the change; README, page and methods.md match what runs; deviations.md updated if needed; anything skipped is listed; work committed.

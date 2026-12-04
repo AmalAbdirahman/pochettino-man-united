@@ -1,0 +1,58 @@
+name: update
+
+# Daily tracker update from football-data.co.uk results and closing odds (FIX_PROMPT session 4).
+# No FotMob data exists on the runner: new matches get their npxG check at the next local run.
+# One download per season file per day. Commits only docs/data/ and the README's tracker line, and only
+# when a result or score changed (a manifest that only names a newer commit is not a change).
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install from the lock
+        run: |
+          pip install -r requirements.lock
+          pip install --no-deps -e .
+      - name: Download this season's football-data files (runner only, never committed)
+        run: python -m pochettino_fit.market --fetch --fetch-only
+      - name: Add new results to the tracker
+        run: python -m pochettino_fit.tracker --results-only
+      - name: Market benchmark
+        run: python -m pochettino_fit.market
+      - name: Manifest
+        run: python -m pochettino_fit.export
+      - name: Tests
+        run: pytest -q
+      - name: Guard - only docs/data and README.md may change
+        run: |
+          changed=$(git status --porcelain --untracked-files=all | cut -c4-)
+          echo "$changed"
+          bad=$(echo "$changed" | grep -v -e '^docs/data/' -e '^README.md$' -e '^$' || true)
+          if [ -n "$bad" ]; then echo "refusing to commit: $bad"; exit 1; fi
+      - name: Commit if a result or score changed
+        run: |
+          real=$(git status --porcelain docs/data README.md | grep -v 'docs/data/manifest.json' || true)
+          if [ -z "$real" ]; then echo "nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data README.md
+          git commit -m "Tracker and market update (automatic, football-data results)"
+          git push

@@ -78,6 +78,7 @@
       "inside_interval": true
     }
   ],
+  "effect_through_match": 3,
   "effect": {
     "matches": 3,
     "mean": -0.16087045779087775,

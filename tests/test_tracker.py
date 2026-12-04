@@ -165,3 +165,54 @@ def test_original_forecast_is_the_earliest_file(tmp_path: Path) -> None:
     assert path.name == "2026-11-20.json" and f["v"] == 1
     with pytest.raises(FileNotFoundError):
         T.original_forecast(tmp_path / "empty")
+
+
+def published_after_liverpool() -> dict:
+    out = T.track(frozen(), notes(BEFORE + [(3, "Liverpool", "away", 1, 1, 1, 0.9, 1.4, 10, 1)]), [0.8])
+    return json.loads(json.dumps(T.publishable(out, "derived_only")))
+
+
+def test_fd_results_map_to_frozen_fixtures_from_the_first_match() -> None:
+    fz = {**frozen(), "first_league_match": "2026-11-22"}
+    fz["united_fixtures"] = [{**f, "opponent_tm_id": i} for i, f in enumerate(fz["united_fixtures"])]
+    season = pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2026-11-08", "2026-11-22", "2026-11-29"]),
+            "home": ["Man United", "Liverpool", "Man United"],
+            "away": ["Everton", "Man United", "Brighton"],
+            "hg": [2, 1, 3],
+            "ag": [2, 1, 0],
+        }
+    )
+    r = T.fd_results(fz, season, {0: "Liverpool", 1: "Brighton"}, "Man United")
+    assert r == [(0, 1, 1), (1, 3, 0)]
+
+
+def test_results_update_adds_new_match_as_pending_and_keeps_the_effect() -> None:
+    pub = published_after_liverpool()
+    out = T.results_update(frozen(), pub, [(0, 1, 1), (1, 3, 0)], [0.8])
+    assert len(out["matches"]) == 2
+    assert out["matches"][0] == pub["matches"][0]  # the locally checked match is kept as published
+    new = out["matches"][1]
+    assert new["npxg_pending"] and "inside_interval" not in new and new["points"] == 3
+    assert new["gameweek"] == 4
+    assert out["effect"] == pub["effect"] and out["effect_through_match"] == 1
+    assert out["cumulative_points"]["actual"] == 4 and len(out["cumulative_by_match"]) == 2
+    assert not any(f in json.dumps(out) for f in T.FOTMOB_FIELDS)
+
+
+def test_results_update_changes_nothing_without_new_results_and_refuses_a_score_clash() -> None:
+    pub = published_after_liverpool()
+    assert T.results_update(frozen(), pub, [(0, 1, 1)], [0.8]) is None
+    assert T.results_update(frozen(), pub, [], [0.8]) is None  # football-data lagging behind
+    with pytest.raises(ValueError):
+        T.results_update(frozen(), pub, [(0, 2, 1), (1, 3, 0)], [0.8])
+
+
+def test_readme_tracker_line_is_rewritten_between_markers() -> None:
+    pub = published_after_liverpool()
+    readme = "intro\n<!-- tracker-line: x -->\n- old line\n  old detail\n<!-- /tracker-line -->\nrest\n"
+    out = T.readme_with_tracker(readme, pub, "2026-12-05")
+    assert out.startswith("intro\n<!-- tracker-line: x -->\n- Since the freeze: 1 points from 1 league match")
+    assert "copied 2026-12-05, after Liverpool FC away.)\n<!-- /tracker-line -->\nrest\n" in out
+    assert "old line" not in out

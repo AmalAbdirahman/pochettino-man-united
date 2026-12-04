@@ -165,7 +165,8 @@ def build(cfg: dict[str, Any]) -> dict[str, Any]:
     return {"frozen_forecast": f"docs/forecasts/{frozen['frozen_on']}.json", "commit": commit,
             "note": "Fingerprints only (path, SHA-256, size, row count, source, date); no data values. "
                     "Check with pytest tests/test_inputs.py: files not on this machine are skipped.",
-            "environment": environment(commit_time(commit)), "files": files + tracked_entries(commit)}
+            "environment": environment(commit_time(commit)),
+            "files": files + tracked_entries(commit)}
 
 
 def main() -> None:

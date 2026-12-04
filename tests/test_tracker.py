@@ -44,8 +44,9 @@ def test_match_fixture_needs_venue_and_one_hit() -> None:
 
 
 def test_match_fixture_accepts_short_names_and_refuses_ambiguity() -> None:
-    fx = [{"opponent": "Newcastle United", "venue": "away"}, {"opponent": "Manchester City", "venue": "home"},
-          {"opponent": "Manchester United", "venue": "home"}, {"opponent": "Tottenham Hotspur", "venue": "away"}]
+    names = [("Newcastle United", "away"), ("Manchester City", "home"), ("Manchester United", "home"),
+             ("Tottenham Hotspur", "away")]
+    fx = [{"opponent": o, "venue": v} for o, v in names]
     assert T.match_fixture(fx, "Newcastle", "away") == 0
     assert T.match_fixture(fx, "Tottenham", "away") == 3
     assert T.match_fixture(fx, "Manchester City", "home") == 1

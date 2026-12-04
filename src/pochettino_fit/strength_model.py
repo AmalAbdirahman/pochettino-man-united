@@ -13,7 +13,8 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-import statsmodels.api as sm
+from statsmodels.genmod.families import Poisson
+from statsmodels.genmod.generalized_linear_model import GLM
 
 
 @dataclass
@@ -83,7 +84,7 @@ def fit_strength(
     rows = rows[rows.att.isin(teams) & rows.dfn.isin(teams)]
     w = recency(rows.date, ref, half_life_days)
     x, y = design(rows, teams), np.clip(rows.npxg.to_numpy(float), 1e-3, None)
-    res = sm.GLM(y, x, family=sm.families.Poisson(), var_weights=w).fit(scale="X2")
+    res = GLM(y, x, family=Poisson(), var_weights=w).fit(scale="X2")
     return Strength(
         teams, np.asarray(res.params), np.asarray(res.cov_params()), shock_sd(y, res.fittedvalues, w)
     )

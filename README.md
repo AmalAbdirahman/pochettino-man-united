@@ -63,8 +63,9 @@ baseline already predicts. Full maths: [docs/methods.md](docs/methods.md).
 
 ## Reproduce
 
-Python 3.12. Install with `pip install -e ".[dev]"`. On Windows use the project virtual environment's Python
-(`.venv/Scripts/python.exe`).
+Python 3.13. Install the pinned versions with `pip install -r requirements.lock` then
+`pip install --no-deps -e .` (or `pip install -e ".[dev]"` for unpinned versions). On Windows use the project
+virtual environment's Python (`.venv/Scripts/python.exe`).
 
 ```
 python -m pochettino_fit.fetch            # downloads public sources into data/raw/ (git-ignored)
@@ -89,6 +90,14 @@ repository. The tracker needs them, so a fresh clone can run everything except t
 `data/INPUTS.json` records the path, SHA-256, size, row count, source and date of every file the frozen
 forecast read (90 files; no data values). `pytest tests/test_inputs.py` checks the files on your machine against
 it and skips those you do not have, so you can confirm a local rebuild starts from the same inputs.
+
+**Versions.** `requirements.lock` pins every package (universal: Windows and Linux) to the versions in the
+environment that produced the frozen forecast; CI installs from it. That environment, as recorded in
+`data/INPUTS.json` (copied 2026-12-04): Python 3.13.5 on Windows, numpy 2.4.3, pandas 2.2.3, scipy 1.18.1,
+statsmodels 0.15.0, pymc 6.4.0, pytensor 3.3.8, arviz 1.3.0, xarray 2025.4.0, numba 0.64.0, pyarrow 21.0.0,
+h5netcdf 1.8.3.
+No package on the forecast's code path changed after the freeze; the packages that did are listed there.
+To install: `pip install -r requirements.lock` then `pip install --no-deps -e .`
 
 ## Data and terms
 

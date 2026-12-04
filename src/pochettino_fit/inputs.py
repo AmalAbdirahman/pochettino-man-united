@@ -14,8 +14,10 @@ Processed files (data/processed/, git-ignored) are fingerprinted as they are now
 import datetime as dt
 import gzip
 import hashlib
+import importlib.metadata
 import io
 import json
+import platform
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -133,6 +135,28 @@ def fotmob_entry() -> dict[str, Any]:
             "date": "2026-11-13", **fingerprint(p, FOTMOB_ROWS_AT_FREEZE)}
 
 
+KEY_PACKAGES = ["numpy", "pandas", "scipy", "statsmodels", "pymc", "pytensor", "arviz", "xarray", "numba",
+                "pyarrow", "h5netcdf"]
+
+
+def environment(freeze_time: str) -> dict[str, Any]:
+    """Python and key package versions of this environment, and whether any package changed after the freeze."""
+    dists = list(importlib.metadata.distributions())
+    cutoff = dt.datetime.fromisoformat(freeze_time).timestamp()
+    later = sorted({d.metadata["Name"] for d in dists
+                    if d._path.stat().st_mtime > cutoff})  # type: ignore[attr-defined]
+    return {"python": platform.python_version(), "platform": platform.system(),
+            "packages": {k: importlib.metadata.version(k) for k in KEY_PACKAGES},
+            "freeze_commit_time": freeze_time, "packages_changed_after_freeze": later,
+            "lock_file": "requirements.lock"}
+
+
+def commit_time(commit: str) -> str:
+    r = subprocess.run(["git", "show", "-s", "--format=%cI", commit], cwd=ROOT, capture_output=True,
+                       text=True, check=True)
+    return r.stdout.strip()
+
+
 def build(cfg: dict[str, Any]) -> dict[str, Any]:
     fdir = ROOT / cfg["paths"]["forecasts"]
     frozen = json.loads(sorted(fdir.glob("*.json"))[0].read_text(encoding="utf-8"))
@@ -141,7 +165,7 @@ def build(cfg: dict[str, Any]) -> dict[str, Any]:
     return {"frozen_forecast": f"docs/forecasts/{frozen['frozen_on']}.json", "commit": commit,
             "note": "Fingerprints only (path, SHA-256, size, row count, source, date); no data values. "
                     "Check with pytest tests/test_inputs.py: files not on this machine are skipped.",
-            "files": files + tracked_entries(commit)}
+            "environment": environment(commit_time(commit)), "files": files + tracked_entries(commit)}
 
 
 def main() -> None:

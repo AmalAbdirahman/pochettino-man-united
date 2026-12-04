@@ -43,6 +43,18 @@ def test_match_fixture_needs_venue_and_one_hit() -> None:
         T.match_fixture(fx, "Brighton", "away")
 
 
+def test_match_fixture_accepts_short_names_and_refuses_ambiguity() -> None:
+    fx = [{"opponent": "Newcastle United", "venue": "away"}, {"opponent": "Manchester City", "venue": "home"},
+          {"opponent": "Manchester United", "venue": "home"}, {"opponent": "Tottenham Hotspur", "venue": "away"}]
+    assert T.match_fixture(fx, "Newcastle", "away") == 0
+    assert T.match_fixture(fx, "Tottenham", "away") == 3
+    assert T.match_fixture(fx, "Manchester City", "home") == 1
+    with pytest.raises(ValueError):
+        T.match_fixture(fx, "Manchester", "home")
+    with pytest.raises(ValueError):
+        T.match_fixture(fx, "Newcastle", "home")
+
+
 def test_predictive_interval_adds_match_noise() -> None:
     fx = frozen()["united_fixtures"][0]
     lo, hi = T.predictive_interval(fx, 1.2)

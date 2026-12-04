@@ -59,9 +59,19 @@ def original_forecast(forecasts_dir: Path) -> tuple[Path, dict[str, Any]]:
     return files[0], json.loads(files[0].read_text(encoding="utf-8"))
 
 
+def same_club(a: str, b: str) -> bool:
+    """Equal club keys, or one key's words start the other's ('newcastle' and 'newcastle united')."""
+    wa, wb = club_key(a).split(), club_key(b).split()
+    n = min(len(wa), len(wb))
+    return n > 0 and wa[:n] == wb[:n]
+
+
 def match_fixture(fixtures: list[dict[str, Any]], opponent: str, venue: str) -> int:
-    hits = [i for i, f in enumerate(fixtures) if f["venue"] == venue
-            and club_key(f["opponent"]) == club_key(opponent)]
+    """The one frozen fixture with this venue and club; exact names win over short-name matches."""
+    at_venue = [(i, f) for i, f in enumerate(fixtures) if f["venue"] == venue]
+    hits = [i for i, f in at_venue if club_key(f["opponent"]) == club_key(opponent)]
+    if not hits:
+        hits = [i for i, f in at_venue if same_club(f["opponent"], opponent)]
     if len(hits) != 1:
         raise ValueError(f"{len(hits)} frozen fixtures match {opponent} ({venue})")
     return hits[0]

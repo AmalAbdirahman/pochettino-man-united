@@ -1,21 +1,164 @@
 {
   "frozen_forecast": "2026-11-20.json",
   "frozen_on": "2026-11-20",
-  "matches": [],
+  "matches": [
+    {
+      "gameweek": 11,
+      "opponent": "Liverpool FC",
+      "venue": "away",
+      "goals_for": 0,
+      "goals_against": 4,
+      "points": 0,
+      "expected_points": 1.09475,
+      "p_win_draw_loss": [
+        0.29575,
+        0.2075,
+        0.49675
+      ],
+      "forecast_npxg_diff_mean": -0.6167691236308045,
+      "frozen_expected_npxg_diff_interval": [
+        -1.1609553994250421,
+        -0.08226654108061315
+      ],
+      "predictive_npxg_diff_interval": [
+        -1.9887694015566115,
+        0.7552311542950026
+      ],
+      "interval": 0.8,
+      "inside_interval": false
+    },
+    {
+      "gameweek": 12,
+      "opponent": "Brentford FC",
+      "venue": "home",
+      "goals_for": 0,
+      "goals_against": 4,
+      "points": 0,
+      "expected_points": 1.631,
+      "p_win_draw_loss": [
+        0.474,
+        0.209,
+        0.317
+      ],
+      "forecast_npxg_diff_mean": 0.40583563101653797,
+      "frozen_expected_npxg_diff_interval": [
+        -0.11174305621860935,
+        0.9365029753562408
+      ],
+      "predictive_npxg_diff_interval": [
+        -0.9602526842206195,
+        1.7719239462536955
+      ],
+      "interval": 0.8,
+      "inside_interval": true
+    },
+    {
+      "gameweek": 13,
+      "opponent": "Newcastle United",
+      "venue": "away",
+      "goals_for": 1,
+      "goals_against": 2,
+      "points": 0,
+      "expected_points": 1.465,
+      "p_win_draw_loss": [
+        0.418,
+        0.211,
+        0.371
+      ],
+      "forecast_npxg_diff_mean": 0.1353447297805325,
+      "frozen_expected_npxg_diff_interval": [
+        -0.38441443720314605,
+        0.6385789109947945
+      ],
+      "predictive_npxg_diff_interval": [
+        -1.22594921238027,
+        1.4966386719413352
+      ],
+      "interval": 0.8,
+      "inside_interval": true
+    }
+  ],
   "effect": {
-    "matches": 0,
-    "mean": 0.03344429789985401,
-    "sd": 0.2272488542349962,
+    "matches": 3,
+    "mean": -0.16087045779087775,
+    "sd": 0.21100624102113338,
     "80": [
-      -0.2577868270132221,
-      0.32467542281293005
+      -0.43128583631119255,
+      0.10954492072943703
     ],
-    "p_positive": 0.5585012262845203,
+    "p_positive": 0.22291164332195607,
     "prior_mean": 0.03344429789985401,
     "prior_sd": 0.22724885423499622,
     "sigma": 0.9843877308025807,
     "method": "normal update between refits (methods section 7)"
   },
+  "cumulative_points": {
+    "matches": 3,
+    "actual": 0,
+    "forecast_median": 4.0,
+    "forecast_mean": 4.158,
+    "pit": 0.034,
+    "50": [
+      3.0,
+      6.0
+    ],
+    "80": [
+      1.0,
+      7.0
+    ],
+    "inside_80": false
+  },
+  "cumulative_by_match": [
+    {
+      "matches": 1,
+      "actual": 0,
+      "forecast_median": 0.0,
+      "forecast_mean": 1.097,
+      "pit": 0.2515,
+      "50": [
+        0.0,
+        3.0
+      ],
+      "80": [
+        0.0,
+        3.0
+      ],
+      "inside_80": true
+    },
+    {
+      "matches": 2,
+      "actual": 0,
+      "forecast_median": 3.0,
+      "forecast_mean": 2.748,
+      "pit": 0.0815,
+      "50": [
+        1.0,
+        4.0
+      ],
+      "80": [
+        0.0,
+        6.0
+      ],
+      "inside_80": true
+    },
+    {
+      "matches": 3,
+      "actual": 0,
+      "forecast_median": 4.0,
+      "forecast_mean": 4.158,
+      "pit": 0.034,
+      "50": [
+        3.0,
+        6.0
+      ],
+      "80": [
+        1.0,
+        7.0
+      ],
+      "inside_80": false
+    }
+  ],
+  "inside_interval_share": 0.6666666666666666,
   "publication": "derived_only",
   "note": "FotMob xG and chance-quality values are kept local (not for republication). This file holds results, the frozen bands and our own model outputs only."
 }

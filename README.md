@@ -1,5 +1,9 @@
 # Pochettino at United: fit, forecast, tracker
 
+[![ci](https://github.com/AmalAbdirahman/pochettino-man-united/actions/workflows/ci.yml/badge.svg)](https://github.com/AmalAbdirahman/pochettino-man-united/actions/workflows/ci.yml)
+
+**Live page: <https://amalabdirahman.github.io/pochettino-man-united/>**
+
 Mauricio Pochettino became Manchester United head coach in November 2026. This project asks three questions,
 in this order, using public data and a statistical model (not AI):
 
@@ -10,6 +14,11 @@ in this order, using public data and a statistical model (not AI):
 3. **The tracker.** After every league match, reality against the frozen forecast, whatever it shows.
 
 The page reads every number from the JSON files in `docs/`. Nothing on it is typed by hand.
+
+**How this was built:** a statistical model (Bayesian regression and Poisson simulation), not AI. The code was
+written with an AI coding assistant (Claude Code); every number comes from running that code on public data. The
+original build plan is archived in [`docs/archive/PROMPTS.md`](docs/archive/PROMPTS.md); it describes the plan,
+not the current code.
 
 ## In short
 

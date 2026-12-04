@@ -1,3 +1,8 @@
+> **Archived 2026-12-04.** This file is the build plan the code was written from, prompt by prompt, before the
+> forecast was frozen. It describes the plan, not the current code: some steps changed during the build (see
+> `docs/deviations.md` and the deviations listed inside the frozen forecast). For what the code does now, read
+> `README.md` and `docs/methods.md`.
+
 # PROMPTS.md: Pochettino at United (method version 2)
 
 Start every prompt with:

@@ -129,7 +129,7 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
     <section id="summary" aria-labelledby="summary-h">
       <h2 id="summary-h">In short</h2>
       <ul class="headline" id="headline"></ul>
-      <p class="note">Generated from the frozen forecast (docs/forecasts/2026-11-20.json) and the style fit (docs/data/fit.json).</p>
+      <p class="note">Generated from the tracker (docs/data/tracker.json), the frozen forecast (docs/forecasts/2026-11-20.json) and the style fit (docs/data/fit.json).</p>
     </section>
 
     <section id="fit" aria-labelledby="fit-h">
@@ -636,7 +636,14 @@ function methodSection(bt, fit, fc, manifest) {
 async function getJSON(p) { const r = await fetch(p, { cache: "no-cache" }); if (!r.ok) throw new Error(p + " " + r.status); return r.json(); }
 let DATA = null;
 // Headline: every figure comes from the JSON files; the wording follows the numbers.
-function headline(fc, fit) {
+function trackerLine(tr) {
+  const c = tr.cumulative_points;
+  if (!c) return "No league matches since the freeze yet.";
+  const n = c.matches === 1 ? "1 league match" : `${c.matches} league matches`;
+  return `Since the freeze: ${c.actual} points from ${n}, against a frozen 80% band of ${fmt(c["80"][0], 0)} to ${fmt(c["80"][1], 0)}: ${c.inside_80 ? "inside the band" : "outside the band, a miss"}.`;
+}
+
+function headline(fc, fit, tr) {
   const c = fc.contribution.points, p = fc.pochettino, d = fc.detectability;
   const zero = c["80"][0] <= 0 && c["80"][1] >= 0;
   const lv = fit.interval;
@@ -644,6 +651,7 @@ function headline(fc, fit) {
     .filter((m) => m.delta_sd_units.interval[0] > 0 || m.delta_sd_units.interval[1] < 0)
     .sort((a, b) => Math.abs(b.delta_sd_units.mean) - Math.abs(a.delta_sd_units.mean));
   const lines = [
+    trackerLine(tr),
     `Compared with an average new coach, Pochettino adds an estimated ${sgn(c.mean, 1)} points over the rest of the season (80% range ${range(c["80"], 0, true)})${zero ? ", which cannot be told apart from zero" : ""}.`,
     ...(zero ? ["The model treats a manager it has little recent club data on as close to average, so 'no detectable effect' means 'not enough evidence', not 'average'."] : []),
     `The frozen forecast has United finishing on ${fmt(p.final_points.median, 0)} points (80% range ${range(p.final_points["80"], 0)}), with a median position of ${fmt(p.median_position, 0)}th.`,
@@ -657,7 +665,7 @@ function headline(fc, fit) {
 
 function render() {
   const { fit, summary, fc, tr, bt, manifest, spread } = DATA;
-  headline(fc, fit);
+  headline(fc, fit, tr);
   fitSection(fit, summary);
   forecastSection(fc, manifest.original_forecast);
   paradoxNote(fc, spread);

@@ -27,6 +27,8 @@ Static copy of the page's generated summary, copied on 2026-12-04 from the froze
 `docs/data/fit.json` (style change; first committed 2026-11-20). The page builds these sentences from those files; if
 they ever disagree, the files win. `tests/test_readme_summary.py` checks every figure here against them.
 
+- Since the freeze: 0 points from 3 league matches, against a frozen 80% band of 1 to 7: outside the band, a
+  miss. (Tracker `docs/data/tracker.json`, copied 2026-12-04, after Newcastle away on 2 December.)
 - Compared with an average new coach, Pochettino adds an estimated +0.6 points over the rest of the season
   (80% range −5 to +6), which cannot be told apart from zero.
 - The model treats a manager it has little recent club data on as close to average, so 'no detectable effect'

@@ -64,10 +64,6 @@ sources:
     base: https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data
     seasons: [2025-26, 2026-27]
     files: [gws/merged_gw.csv, fixtures.csv, teams.csv]
-  transfermarkt_2026_09:      # later transfermarkt-datasets release (Last-Modified 2026-09-05), own folder so the
-                              # files the frozen forecast read stay untouched; used for 2026-27 penalty goals only
-    base: https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data
-    files: [game_events.csv.gz, games.csv.gz]
   clubelo:                    # league-average Elo only; one snapshot per season start
     base: http://api.clubelo.com
     snapshot_day: "08-01"

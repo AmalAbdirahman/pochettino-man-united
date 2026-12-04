@@ -34,7 +34,7 @@ def planned_downloads(cfg: dict[str, Any]) -> list[tuple[str, str, str]]:
     """(source, url, local filename) for every file to fetch."""
     src = cfg["sources"]
     out: list[tuple[str, str, str]] = []
-    for name in ("understat_archive", "transfermarkt", "transfermarkt_2026_09"):
+    for name in ("understat_archive", "transfermarkt"):
         for f in src[name]["files"]:
             out.append((name, f"{src[name]['base']}/{f}", f))
     fpl = src["fpl"]

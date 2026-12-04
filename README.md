@@ -135,6 +135,10 @@ data, and there are no photos, crests, logos or broadcaster branding.
   inputs and by 5 with 2026-27 data only (see [docs/deviations.md](docs/deviations.md)).
 - Comparing managers across leagues assumes an effect in xG difference means the same in every league.
 - The model cannot see staff, injuries, the dressing room or January transfers.
+- The club effect is fixed over twelve years in the main model. A post-freeze variant with club-season effects
+  ([docs/manager_persistence.md](docs/manager_persistence.md), run 2026-12-04) finds them (sd 0.17); they take
+  part of what the main model calls a manager's short-term effect, but the long-run spread between managers stays
+  small and Pochettino's estimate barely moves.
 - The style metrics have no possession, field tilt or big chances.
 - Whether style fit predicts results has not been back-tested, so the fit section is descriptive only.
 - Closing odds forecast match results better than the model: in a back-test at 482 past appointments the

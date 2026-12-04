@@ -146,3 +146,17 @@ What changed: a test only. The Dixon-Coles low-score correction, with ρ estimat
 (median -0.057), made the back-test log score slightly worse (+0.0010, 90% +0.0003 to +0.0018, over 9,743 matches;
 `docs/data/dixon_coles.json`). It raised the average draw chance from 23.4% to 24.6% against 24.3%
 observed. By the keep-only-if-it-helps rule it is not used. Effect on the frozen forecast: none.
+
+## 2026-12-04: is manager quality persistent? Club-season effects tested (post-freeze)
+
+What changed: a model variant and an analysis only (`docs/manager_persistence.md`,
+`docs/data/manager_persistence.json`). The variant adds a club-season effect to club strength. In synthetic
+worlds with club-season shocks, the current model inflates tau and speeds up its decay, while sigma_mu is
+hardly affected; the variant recovers the truth. On the real data (420 of 1,178 club-seasons had a mid-season
+change) the variant finds club-season effects of sd 0.169; tau falls from 0.255 to 0.190, the half-life
+rises from 0.83 to 1.24 years, and sigma_mu stays small (0.062 and 0.051). Pochettino's effect at
+2026-11-18: +0.03 (90% -0.34 to +0.40) in the current model, +0.02 (-0.27 to +0.29) in the variant. By the rule
+stated before the real fit, no second forecast is proposed. R-hat reaches 1.061 in some fits (see the write-up).
+
+Effect on the frozen forecast: none. The default model, `fit_base.nc` and `docs/forecasts/2026-11-20.json` are
+unchanged; the simulator draws no extra random numbers unless the new shock size is set.

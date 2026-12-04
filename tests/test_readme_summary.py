@@ -42,5 +42,7 @@ def test_readme_summary_matches_json() -> None:
     b = ob["pinnacle_closing"][ob["forecast_model"]]
     expected.append(f"in a back-test at {b['cases']} past appointments the market's log score was")
     expected.append(f"{b['log_loss_difference']:.3f} lower")
+    mp = json.loads((ROOT / "docs/data/manager_persistence.json").read_text(encoding="utf-8"))
+    expected.append(f"finds them (sd {mp['real']['club_season']['estimates']['sigma_xi']['mean']:.2f})")
     missing = [e for e in expected if e not in readme]
     assert not missing, missing

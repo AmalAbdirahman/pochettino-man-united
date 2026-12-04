@@ -49,7 +49,7 @@ y_k = h_{l,s} + (S_{H,k} − S_{A,k}) + (θ_{m(H),b} − θ_{m(A),b}) + (δ_{τ(
 S_{c,k} = λ_{l,s} + κ_c + b_V · log V_{c,s−1}
 
 - **λ_{l,s}: league-season offset.** Both teams in a league match share it, so it cancels exactly in the outcome y (a within-league xG difference) and **is not estimated**. No league bridge is used: no ClubElo or other league rating enters the model (the ClubElo download failed and the column is empty). What remains league-specific is home advantage h(l, s).
-- **κ_c: club effect.** Structure, recruitment, facilities. Optional extension: let κ drift slowly, with the same process as the manager effect, since clubs change (United's structure since 2024).
+- **κ_c: club effect.** Structure, recruitment, facilities. Optional extension: let κ drift slowly, with the same process as the manager effect, since clubs change (United's structure since 2024). A club-season effect (independent each season) was tested after the freeze as a variant: it moves part of the manager's time-varying effect to the club but leaves the long-run manager spread small; see [manager_persistence.md](manager_persistence.md).
 - **log V_{c,s−1}: pre-season squad value** from the previous summer. Lagged, so a manager's own success raising player values does not leak in. The log reflects diminishing returns.
 
 **Why not team-level Elo.** ClubElo is a smoothed record of results.

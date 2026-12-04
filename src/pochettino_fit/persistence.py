@@ -154,7 +154,7 @@ def report(cfg: dict[str, Any]) -> dict[str, Any]:
         "synthetic": syn,
         "real": {"base": base, "club_season": var},
         "rule": differs_a_lot(base, var),
-        "evaluated_at": cfg["fit"]["now"],
+        "evaluated_at": str(cfg["fit"]["now"]),
     }
 
 
@@ -282,7 +282,66 @@ def markdown(r: dict[str, Any], today: str) -> str:
             "**No second forecast proposed:** his estimated effect does not move by more than the "
             "rule allows."
         )
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines + reading(r)) + "\n"
+
+
+def reading(r: dict[str, Any]) -> list[str]:
+    """Plain-language reading; every figure is taken from the report, and the wording follows them."""
+    sy, rb, rv = r["synthetic"], r["real"]["base"], r["real"]["club_season"]
+    e = lambda fit, n: fit["estimates"][n]["mean"]  # noqa: E731
+    sb, sv = sy["shocks_base"], sy["shocks_club_season"]
+    cv = sy["control_club_season"]
+    xi_real, xi_ctrl = rv["estimates"]["sigma_xi"], cv["estimates"]["sigma_xi"]
+    real_xi_clear = xi_real["q05"] > xi_ctrl["q95"]
+    mu_b, mu_v = rb["estimates"]["sigma_mu"], rv["estimates"]["sigma_mu"]
+    rhats = [x["diagnostics"]["max_rhat"] for x in sy.values()] + [
+        rb["diagnostics"]["max_rhat"],
+        rv["diagnostics"]["max_rhat"],
+    ]
+    return [
+        "",
+        "## What it means",
+        "",
+        "1. **The synthetic test.** With club-season shocks in the data, the current model put them into "
+        f"the manager's time-varying part: tau {e(sb, 'tau'):.3f} against a true {sb['truth']['tau']}, "
+        "with a "
+        f"faster decay (gamma {e(sb, 'gamma'):.2f} against {sb['truth']['gamma']}). Its long-run spread was "
+        f"hardly affected (sigma_mu {e(sb, 'sigma_mu'):.3f} against {sb['truth']['sigma_mu']}). The variant "
+        f"recovered tau ({e(sv, 'tau'):.3f}) and sigma_xi ({e(sv, 'sigma_xi'):.3f} against "
+        f"{sv['truth']['sigma_xi']}). Without shocks, the variant found a small sigma_xi "
+        f"({e(cv, 'sigma_xi'):.3f}, 90% up to {xi_ctrl['q95']:.3f}) rather than none: some false signal, "
+        "but far below a real shock of 0.15.",
+        f"2. **The real data.** The variant finds club-season effects of sd {xi_real['mean']:.3f} "
+        f"(90% {xi_real['q05']:.3f} to {xi_real['q95']:.3f})"
+        + (
+            ", well above anything the control world produced. "
+            if real_xi_clear
+            else ", within the range the control world produced, so not clearly real. "
+        )
+        + f"With them, tau falls from {e(rb, 'tau'):.3f} to {e(rv, 'tau'):.3f} and the half-life of a "
+        f"manager's deviation rises from {e(rb, 'half_life'):.2f} to {e(rv, 'half_life'):.2f} years: part of "
+        "what the current model calls a manager's good or bad spell is the club's good or bad season.",
+        f"3. **Persistence.** The long-run spread stays small: sigma_mu {mu_b['mean']:.3f} "
+        f"(90% {mu_b['q05']:.3f} to {mu_b['q95']:.3f}) in the current model, {mu_v['mean']:.3f} "
+        f"({mu_v['q05']:.3f} to {mu_v['q95']:.3f}) with club-season effects. The fixed club effect is not "
+        "what keeps it small, as the synthetic test also suggests. Managers' effects that last across clubs "
+        "and years remain hard to detect in xG difference.",
+        f"4. **Pochettino.** His effect at {r['evaluated_at']} is {f2(rb['pochettino']['theta_now'])} in "
+        f"the current model and {f2(rv['pochettino']['theta_now'])} with club-season effects: the same "
+        "centre, a narrower interval.",
+        "",
+        "## Caveats",
+        "",
+        f"- Convergence: the highest R-hat across these fits is {max(rhats):.3f}, above the usual 1.01 "
+        "target for some parameters (the sampler also reported low effective sample sizes for a few), and "
+        f"the current real-data fit has {rb['diagnostics']['divergences']} divergences (as published in "
+        "docs/data/model_summary.json). No fit was repeated with longer chains, so the intervals above are "
+        "less exact than their decimals suggest.",
+        "- One seed per synthetic world. The club-season prior (HalfNormal(0.2)) and the synthetic shock "
+        "size (0.15) were chosen by hand.",
+        "- The club-season effect is independent from season to season. A slowly drifting club effect, "
+        "the other way to relax a fixed kappa, is not tested here.",
+    ]
 
 
 def main() -> None:

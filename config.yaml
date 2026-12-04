@@ -187,6 +187,12 @@ fpl:
     "Nott'm Forest": Nottingham Forest
     Wolves: Wolverhampton Wanderers
 
+xg_calibration:                 # FPL (Opta) xG against Understat xG (session 3, post-freeze)
+  season: 2025-26               # the only season both cover (Understat to 18 April 2026)
+  level: 0.9                    # interval level, chosen by hand to match the manager model's 90% intervals
+  bootstrap_draws: 2000         # resampling whole matches (chosen by hand)
+  seed: 20261204
+
 # Back-test of the forecast machinery (prompt 6)
 backtest:
   seasons: [2015-16, 2016-17, 2017-18, 2018-19, 2019-20, 2020-21, 2021-22, 2022-23, 2023-24, 2024-25]

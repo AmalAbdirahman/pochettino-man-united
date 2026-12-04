@@ -1,0 +1,28 @@
+{
+  "what": "FPL team xG = intercept + slope * Understat team xG, penalties included, one row per team-match",
+  "season": "2025-26",
+  "matches": 289,
+  "n": 578,
+  "level": 0.9,
+  "intercept": 0.1359921873778097,
+  "intercept_interval": [
+    0.09256403454732948,
+    0.1794203402082899
+  ],
+  "slope": 0.837058163419868,
+  "slope_interval": [
+    0.8122095140970965,
+    0.8619068127426396
+  ],
+  "residual_sd": 0.31575301695633895,
+  "r2": 0.8424530860532607,
+  "slope_interval_match_bootstrap": [
+    0.8083121856420399,
+    0.8665128402484575
+  ],
+  "mean_fpl": 1.4044117647058822,
+  "mean_understat": 1.515330275432526,
+  "sd_ratio_fpl_over_understat": 0.9119746646317035,
+  "slope_from_reverse_regression": 0.9935961744069723,
+  "sources": "FPL via vaastav/Fantasy-Premier-League (data: Premier League); Understat archive. Derived coefficients only; no match values are published."
+}

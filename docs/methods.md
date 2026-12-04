@@ -336,3 +336,20 @@ Data to 2026-11-13; effects evaluated at 2026-11-18. Units: non-penalty xG diffe
 League offsets: not estimated: they cancel exactly in a within-league xG difference.
 
 <!-- RESULTS:END -->
+
+## Post-freeze: calibrating FPL (Opta) xG against Understat (added 2026-12-04)
+
+Figures from `docs/data/xg_calibration.json` (run 2026-12-04; `python -m pochettino_fit.xg_checks --calibrate`).
+On the 289 Premier League matches of 2025-26 that both Understat and FPL cover (578 team-matches, penalties
+included), ordinary least squares gives FPL xG = 0.14 + 0.84 × Understat xG (90% interval for the slope 0.81 to
+0.86; 0.81 to 0.87 when whole matches are resampled). FPL's xG is Opta's, the same provider as FotMob and
+football-data (correlations above 0.99 in 2026-27).
+
+How to read the slope: both sources measure the same chances with noise, so the least-squares slope of one on the
+other is pulled towards zero. 0.84 is a lower bound; the reverse regression gives the other bound, 0.99. The
+cleaner summary is that FPL's spread is 0.91 times Understat's and its mean is lower (1.40 against 1.52 per
+team-match, about 7%). In plain terms, Opta rates the average team-match a little lower than Understat and
+separates good and poor attacking performances slightly less. This is the difference in spread the 2026-11-20
+deviation note warned about: a strength estimated on Opta xG looks a little less extreme than the same strength on
+Understat xG. The calibrated sensitivity run maps FPL values onto Understat's scale by matching mean and spread.
+The per-match scatter plot stays local, because it shows third-party values.

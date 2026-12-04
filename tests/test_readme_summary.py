@@ -28,5 +28,7 @@ def test_readme_summary_matches_json() -> None:
         f"about {round(fc['detectability']['matches_needed']['0.10'])} matches",
         f"rest of this season is {fc['united_now']['remaining']}.",
     ]
+    if c["80"][0] <= 0 <= c["80"][1]:
+        expected.append("'no detectable effect' means 'not enough evidence', not 'average'.")
     missing = [e for e in expected if e not in readme]
     assert not missing, missing

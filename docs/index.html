@@ -645,6 +645,7 @@ function headline(fc, fit) {
     .sort((a, b) => Math.abs(b.delta_sd_units.mean) - Math.abs(a.delta_sd_units.mean));
   const lines = [
     `Compared with an average new coach, Pochettino adds an estimated ${sgn(c.mean, 1)} points over the rest of the season (80% range ${range(c["80"], 0, true)})${zero ? ", which cannot be told apart from zero" : ""}.`,
+    ...(zero ? ["The model treats a manager it has little recent club data on as close to average, so 'no detectable effect' means 'not enough evidence', not 'average'."] : []),
     `The frozen forecast has United finishing on ${fmt(p.final_points.median, 0)} points (80% range ${range(p.final_points["80"], 0)}), with a median position of ${fmt(p.median_position, 0)}th.`,
     clear.length
       ? `The clearest style change the model predicts is ${clear[0].label}: from ${fmt(clear[0].united_now.mean, 1)} under Carrick (model estimate, ${periodText(fit, clear[0].source)}) to ${fmt(clear[0].united_under_pochettino.mean, 1)} under him${clear.length > 1 ? `, the largest of ${clear.length} changes` : ", the only change"} whose ${pct(lv)} interval excludes zero.`

@@ -20,12 +20,13 @@ def load_squad(path: Path) -> pd.DataFrame:
     return sq[["number", "player", "position", "understat_id"]]
 
 
-def phi_posterior(goals: np.ndarray, npxg: np.ndarray, k: float,
-                  prior_sd: float) -> tuple[np.ndarray, np.ndarray]:
+def phi_posterior(
+    goals: np.ndarray, npxg: np.ndarray, k: float, prior_sd: float
+) -> tuple[np.ndarray, np.ndarray]:
     """Posterior mean and sd of phi for each player. npxg = 0 returns the prior."""
     goals, npxg = np.asarray(goals, float), np.asarray(npxg, float)
-    data_prec = npxg / k                       # 1 / Var(phi_hat) = X / k
-    resid = goals - npxg                       # phi_hat * data_prec = (G - X) / k
+    data_prec = npxg / k  # 1 / Var(phi_hat) = X / k
+    resid = goals - npxg  # phi_hat * data_prec = (G - X) / k
     prec = 1.0 / prior_sd**2 + data_prec
     return (resid / k) / prec, 1.0 / np.sqrt(prec)
 
@@ -71,8 +72,9 @@ def finishing(cfg: dict[str, Any], shots: pd.DataFrame) -> dict[str, Any]:
     t = t.merge(rates, on="player_id", how="left").drop(columns="player_id")
     t[["goals", "npxg", "shots"]] = t[["goals", "npxg", "shots"]].fillna(0)
     t["phi_raw"] = np.where(t.npxg > 0, (t.goals - t.npxg) / t.npxg.where(t.npxg > 0), np.nan)
-    t["phi_mean"], t["phi_sd"] = phi_posterior(t.goals.values, t.npxg.values, f["shot_noise_factor"],
-                                               f["phi_prior_sd"])
+    t["phi_mean"], t["phi_sd"] = phi_posterior(
+        t.goals.values, t.npxg.values, f["shot_noise_factor"], f["phi_prior_sd"]
+    )
     t["share"] = npxg_shares(t.rate)
     fu = team_multiplier(t.share.values, t.phi_mean.values, t.phi_sd.values, f["interval"])
     players = t.sort_values("share", ascending=False)
@@ -88,6 +90,14 @@ def _player_row(r: Any) -> dict[str, Any]:
     def num(x: float, nd: int = 4) -> float | None:
         return None if pd.isna(x) else round(float(x), nd)
 
-    return {"player": r.player, "position": r.position, "goals_np": int(r.goals), "npxg": num(r.npxg, 2),
-            "shots": int(r.shots), "phi_raw": num(r.phi_raw), "phi_mean": num(r.phi_mean),
-            "phi_sd": num(r.phi_sd), "npxg_share": num(r.share)}
+    return {
+        "player": r.player,
+        "position": r.position,
+        "goals_np": int(r.goals),
+        "npxg": num(r.npxg, 2),
+        "shots": int(r.shots),
+        "phi_raw": num(r.phi_raw),
+        "phi_mean": num(r.phi_mean),
+        "phi_sd": num(r.phi_sd),
+        "npxg_share": num(r.share),
+    }

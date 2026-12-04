@@ -54,10 +54,17 @@ def _centre_by(x: np.ndarray, groups: np.ndarray) -> np.ndarray:
 
 def strength_truth(d: ModelData, m: pd.DataFrame, truth: dict, b_true: float) -> np.ndarray:
     """True club-season strength kappa + b * logV, matched to the model's club-season rows."""
-    logv = pd.concat([
-        m[["season", "home_team", "home_log_squad_value"]].set_axis(["s", "c", "v"], axis=1),
-        m[["season", "away_team", "away_log_squad_value"]].set_axis(["s", "c", "v"], axis=1),
-    ]).drop_duplicates(["s", "c"]).set_index(["s", "c"]).v
+    logv = (
+        pd.concat(
+            [
+                m[["season", "home_team", "home_log_squad_value"]].set_axis(["s", "c", "v"], axis=1),
+                m[["season", "away_team", "away_log_squad_value"]].set_axis(["s", "c", "v"], axis=1),
+            ]
+        )
+        .drop_duplicates(["s", "c"])
+        .set_index(["s", "c"])
+        .v
+    )
     cs = d.cs_table
     v = logv.reindex(pd.MultiIndex.from_arrays([cs.season, cs.club])).to_numpy()
     return truth["kappa"].reindex(cs.club).to_numpy() + b_true * v
@@ -90,8 +97,14 @@ def scalar_rows(idata: Any, truth: dict) -> dict[str, dict[str, float]]:
             continue
         lo50, hi50, lo90, hi90 = np.quantile(dr, [0.25, 0.75, 0.05, 0.95])
         t = s[name]
-        out[name] = {"truth": t, "mean": float(dr.mean()), "q05": float(lo90), "q95": float(hi90),
-                     "in50": bool(lo50 <= t <= hi50), "in90": bool(lo90 <= t <= hi90)}
+        out[name] = {
+            "truth": t,
+            "mean": float(dr.mean()),
+            "q05": float(lo90),
+            "q95": float(hi90),
+            "in50": bool(lo50 <= t <= hi50),
+            "in90": bool(lo90 <= t <= hi90),
+        }
     if "sigma_kappa" in out:  # model's kappa is net of the club-mean value term
         out["sigma_kappa"]["comparable"] = False
     return out
@@ -105,20 +118,36 @@ def diagnostics(idata: Any) -> dict[str, float]:
     keep = [v for v in idata.posterior.data_vars if not v.endswith("_z") and v != "logv_missing"]
     summ = az.summary(idata, var_names=keep, kind="diagnostics")
     div = int(idata.sample_stats["diverging"].values.sum())
-    return {"divergences": div, "max_rhat": float(summ["r_hat"].max()),
-            "min_ess_bulk": float(summ["ess_bulk"].min()), "min_ess_tail": float(summ["ess_tail"].min())}
+    return {
+        "divergences": div,
+        "max_rhat": float(summ["r_hat"].max()),
+        "min_ess_bulk": float(summ["ess_bulk"].min()),
+        "min_ess_tail": float(summ["ess_tail"].min()),
+    }
 
 
 def fit(d: ModelData, sampling: dict[str, Any], seed: int, advi: bool) -> tuple[Any, str]:
     model = build_model(d)
     with model:
         if advi:
-            approx = pm.fit(30000, method="advi", random_seed=seed,
-                            compile_kwargs={"mode": sampling["mode"]}, progressbar=False)
+            approx = pm.fit(
+                30000,
+                method="advi",
+                random_seed=seed,
+                compile_kwargs={"mode": sampling["mode"]},
+                progressbar=False,
+            )
             return approx.sample(sampling["draws"] * sampling["chains"]), "ADVI"
-        idata = pm.sample(draws=sampling["draws"], tune=sampling["tune"], chains=sampling["chains"],
-                          cores=sampling["cores"], target_accept=sampling["target_accept"],
-                          random_seed=seed, compile_kwargs={"mode": sampling["mode"]}, progressbar=False)
+        idata = pm.sample(
+            draws=sampling["draws"],
+            tune=sampling["tune"],
+            chains=sampling["chains"],
+            cores=sampling["cores"],
+            target_accept=sampling["target_accept"],
+            random_seed=seed,
+            compile_kwargs={"mode": sampling["mode"]},
+            progressbar=False,
+        )
     return idata, "NUTS"
 
 
@@ -137,16 +166,26 @@ def run(size: str, seed: int, blocks: str, advi: bool, target_accept: float | No
     idata, method = fit(d, cfg["sampling"], seed, advi)
     runtime = time.time() - t0
     report = {
-        "size": size, "seed": seed, "blocks": blocks, "method": method, "backend": cfg["sampling"]["mode"],
-        "n_matches": len(d.y), "n_managers": len(d.managers), "n_states": len(d.states),
-        "n_clubs": len(d.clubs), "n_international": len(d.intl_r), "runtime_s": round(runtime, 1),
+        "size": size,
+        "seed": seed,
+        "blocks": blocks,
+        "method": method,
+        "backend": cfg["sampling"]["mode"],
+        "n_matches": len(d.y),
+        "n_managers": len(d.managers),
+        "n_states": len(d.states),
+        "n_clubs": len(d.clubs),
+        "n_international": len(d.intl_r),
+        "runtime_s": round(runtime, 1),
         "sampling": cfg["sampling"],
         "vectors": vector_results(d, m, truth, idata),
         "scalars": scalar_rows(idata, truth),
         "realised_noise_sd": realised_noise_sd(m),
-        "note": ("lambda[l,s] is simulated but cancels in y, so it is not estimated. kappa alone is "
-                 "not identified separately from b_between; club-season strength (centred within "
-                 "league-season) is scored instead."),
+        "note": (
+            "lambda[l,s] is simulated but cancels in y, so it is not estimated. kappa alone is "
+            "not identified separately from b_between; club-season strength (centred within "
+            "league-season) is scored instead."
+        ),
     }
     if method == "NUTS":
         report["diagnostics"] = diagnostics(idata)
@@ -157,42 +196,71 @@ def summarise() -> str:
     """Markdown table of every recovery run in docs/data (generated, never hand-edited)."""
     runs = [json.loads(f.read_text()) for f in sorted((ROOT / "docs" / "data").glob("recovery_*.json"))]
     runs = [r for r in runs if r["size"] != "tiny"]
-    lines = ["# Synthetic recovery results", "",
-             "Generated by `python -m pochettino_fit.recovery --summary` from docs/data/recovery_*.json.",
-             "", "## Runs", "",
-             "| size | seed | blocks | method | target_accept | matches | managers | states | divergences "
-             "| max R-hat | min ESS bulk | run time (s) |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [
+        "# Synthetic recovery results",
+        "",
+        "Generated by `python -m pochettino_fit.recovery --summary` from docs/data/recovery_*.json.",
+        "",
+        "## Runs",
+        "",
+        "| size | seed | blocks | method | target_accept | matches | managers | states | divergences "
+        "| max R-hat | min ESS bulk | run time (s) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
     for r in runs:
         dg = r.get("diagnostics", {})
-        lines.append(f"| {r['size']} | {r['seed']} | {r['blocks']} | {r['method']} | "
-                     f"{r['sampling']['target_accept']} | {r['n_matches']} | "
-                     f"{r['n_managers']} | {r['n_states']} | {dg.get('divergences', '-')} | "
-                     f"{dg.get('max_rhat', float('nan')):.3f} | {dg.get('min_ess_bulk', float('nan')):.0f} | "
-                     f"{r['runtime_s']:.0f} |")
-    lines += ["", "## Interval coverage of vector parameters (share of true values inside)", "",
-              "| size | seed | parameter | n | 50% | 90% | corr(mean, truth) |",
-              "|---|---|---|---|---|---|---|"]
+        lines.append(
+            f"| {r['size']} | {r['seed']} | {r['blocks']} | {r['method']} | "
+            f"{r['sampling']['target_accept']} | {r['n_matches']} | "
+            f"{r['n_managers']} | {r['n_states']} | {dg.get('divergences', '-')} | "
+            f"{dg.get('max_rhat', float('nan')):.3f} | {dg.get('min_ess_bulk', float('nan')):.0f} | "
+            f"{r['runtime_s']:.0f} |"
+        )
+    lines += [
+        "",
+        "## Interval coverage of vector parameters (share of true values inside)",
+        "",
+        "| size | seed | parameter | n | 50% | 90% | corr(mean, truth) |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for r in runs:
         for k, v in r["vectors"].items():
             corr = "-" if v["corr_mean_truth"] is None else f"{v['corr_mean_truth']:.2f}"
-            lines.append(f"| {r['size']} | {r['seed']} | {k} | {v['n']} | {v['cov50']:.2f} | "
-                         f"{v['cov90']:.2f} | {corr} |")
-    lines += ["", "## Scalars: truth inside the 90% interval, pooled over runs", "",
-              "| parameter | runs | inside 50% | inside 90% | note |", "|---|---|---|---|---|"]
+            lines.append(
+                f"| {r['size']} | {r['seed']} | {k} | {v['n']} | {v['cov50']:.2f} | "
+                f"{v['cov90']:.2f} | {corr} |"
+            )
+    lines += [
+        "",
+        "## Scalars: truth inside the 90% interval, pooled over runs",
+        "",
+        "| parameter | runs | inside 50% | inside 90% | note |",
+        "|---|---|---|---|---|",
+    ]
     names = sorted({k for r in runs for k in r["scalars"]})
     for k in names:
         rows = [r["scalars"][k] for r in runs if k in r["scalars"]]
-        note = "not comparable (net of club-mean value term)" if any(
-            row.get("comparable") is False for row in rows) else ""
-        lines.append(f"| {k} | {len(rows)} | {sum(x['in50'] for x in rows)} | "
-                     f"{sum(x['in90'] for x in rows)} | {note} |")
-    lines += ["", "Realised noise sd per run (sigma is judged against this, not only the nominal 1.2): "
-              + ", ".join(f"{r['size']}/{r['seed']}: {r['realised_noise_sd']:.3f}" for r in runs
-                          if "realised_noise_sd" in r), "",
-              "lambda[l,s] is simulated but cancels exactly in y (both teams share it), so it is not "
-              "estimated. kappa alone is not identified separately from the club-mean value term; "
-              "club-season strength (centred within league-season) is scored instead.", ""]
+        note = (
+            "not comparable (net of club-mean value term)"
+            if any(row.get("comparable") is False for row in rows)
+            else ""
+        )
+        lines.append(
+            f"| {k} | {len(rows)} | {sum(x['in50'] for x in rows)} | "
+            f"{sum(x['in90'] for x in rows)} | {note} |"
+        )
+    lines += [
+        "",
+        "Realised noise sd per run (sigma is judged against this, not only the nominal 1.2): "
+        + ", ".join(
+            f"{r['size']}/{r['seed']}: {r['realised_noise_sd']:.3f}" for r in runs if "realised_noise_sd" in r
+        ),
+        "",
+        "lambda[l,s] is simulated but cancels exactly in y (both teams share it), so it is not "
+        "estimated. kappa alone is not identified separately from the club-mean value term; "
+        "club-season strength (centred within league-season) is scored instead.",
+        "",
+    ]
     text = "\n".join(lines)
     (ROOT / "docs" / "recovery.md").write_text(text, encoding="utf-8")
     return text

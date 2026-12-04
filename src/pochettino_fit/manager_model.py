@@ -38,19 +38,19 @@ class ModelData:
     clubs: list
     home_state: np.ndarray
     away_state: np.ndarray
-    states: pd.DataFrame          # manager, block, m_idx, pos
-    state_matrix: np.ndarray      # (n_mgr, J) flat state index, padded with n_states
-    gap_years: np.ndarray         # (n_mgr, J) years since previous state (0 at j = 0 and padding)
+    states: pd.DataFrame  # manager, block, m_idx, pos
+    state_matrix: np.ndarray  # (n_mgr, J) flat state index, padded with n_states
+    gap_years: np.ndarray  # (n_mgr, J) years since previous state (0 at j = 0 and padding)
     managers: list[str]
-    home_ten: np.ndarray          # 0 = year 1, 1 = year 2, 2 = year 3+ (baseline)
+    home_ten: np.ndarray  # 0 = year 1, 1 = year 2, 2 = year 3+ (baseline)
     away_ten: np.ndarray
     luck_diff: np.ndarray
-    cs_home: np.ndarray           # index into club-season log value vector
+    cs_home: np.ndarray  # index into club-season log value vector
     cs_away: np.ndarray
-    cs_table: pd.DataFrame        # one row per club-season: league, season, club, club_idx
-    logv_obs: np.ndarray          # observed log values, NaN where missing
-    logv_fill: np.ndarray         # prior mean for each missing value
-    logv_club_mean: np.ndarray    # per club-season row: the club's mean observed log value
+    cs_table: pd.DataFrame  # one row per club-season: league, season, club, club_idx
+    logv_obs: np.ndarray  # observed log values, NaN where missing
+    logv_fill: np.ndarray  # prior mean for each missing value
+    logv_club_mean: np.ndarray  # per club-season row: the club's mean observed log value
     intl_state: np.ndarray
     intl_r: np.ndarray
     intl_w: np.ndarray
@@ -62,9 +62,11 @@ def _tenure_cat(t: pd.Series) -> np.ndarray:
 
 
 def _states(m: pd.DataFrame, intl: pd.DataFrame) -> pd.DataFrame:
-    parts = [m[["home_manager", "block"]].set_axis(["manager", "block"], axis=1),
-             m[["away_manager", "block"]].set_axis(["manager", "block"], axis=1),
-             intl[["manager", "block"]]]
+    parts = [
+        m[["home_manager", "block"]].set_axis(["manager", "block"], axis=1),
+        m[["away_manager", "block"]].set_axis(["manager", "block"], axis=1),
+        intl[["manager", "block"]],
+    ]
     st = pd.concat(parts).drop_duplicates().sort_values(["manager", "block"]).reset_index(drop=True)
     st["pos"] = st.groupby("manager").cumcount()
     st["m_idx"] = pd.factorize(st.manager, sort=True)[0]
@@ -88,10 +90,20 @@ def _club_values(m: pd.DataFrame, cidx: dict) -> tuple[np.ndarray, np.ndarray, p
     Returns home and away row indices, the club-season table (with club mean of observed values)
     and the prior means for the missing values.
     """
-    long = pd.concat([
-        m[["league", "season", "home_team", "home_log_squad_value"]].set_axis(["l", "s", "c", "v"], axis=1),
-        m[["league", "season", "away_team", "away_log_squad_value"]].set_axis(["l", "s", "c", "v"], axis=1),
-    ]).drop_duplicates(["s", "c"]).reset_index(drop=True)
+    long = (
+        pd.concat(
+            [
+                m[["league", "season", "home_team", "home_log_squad_value"]].set_axis(
+                    ["l", "s", "c", "v"], axis=1
+                ),
+                m[["league", "season", "away_team", "away_log_squad_value"]].set_axis(
+                    ["l", "s", "c", "v"], axis=1
+                ),
+            ]
+        )
+        .drop_duplicates(["s", "c"])
+        .reset_index(drop=True)
+    )
     q10 = long.groupby(["l", "s"]).v.transform(lambda v: v.quantile(0.1))
     prior = q10.fillna(long.v.quantile(0.1))
     long["club_mean"] = long.groupby("c").v.transform("mean").fillna(prior)
@@ -118,29 +130,50 @@ def prepare(matches: pd.DataFrame, intl: pd.DataFrame | None = None) -> ModelDat
     ls_codes, ls_uni = pd.factorize(pd.MultiIndex.from_arrays([m.league, m.season]), sort=True)
     clubs = sorted(set(m.home_team) | set(m.away_team))
     cidx = {c: i for i, c in enumerate(clubs)}
-    club_lg = pd.concat([m[["home_team", "league"]].set_axis(["c", "l"], axis=1),
-                         m[["away_team", "league"]].set_axis(["c", "l"], axis=1)]).drop_duplicates("c")
+    club_lg = pd.concat(
+        [
+            m[["home_team", "league"]].set_axis(["c", "l"], axis=1),
+            m[["away_team", "league"]].set_axis(["c", "l"], axis=1),
+        ]
+    ).drop_duplicates("c")
     lg_codes = pd.factorize(club_lg.set_index("c").reindex(clubs).l, sort=True)[0]
     cs_h, cs_a, cs, fill = _club_values(m, cidx)
     logv = cs.v.to_numpy(float)
     luck = (m.home_luck.fillna(0) - m.away_luck.fillna(0)).to_numpy()
     return ModelData(
-        y=m.y.to_numpy(float), w=m.w.to_numpy(float), ls_idx=ls_codes, ls_labels=list(ls_uni),
-        home_club=m.home_team.map(cidx).to_numpy(), away_club=m.away_team.map(cidx).to_numpy(),
-        club_league=lg_codes, clubs=clubs,
+        y=m.y.to_numpy(float),
+        w=m.w.to_numpy(float),
+        ls_idx=ls_codes,
+        ls_labels=list(ls_uni),
+        home_club=m.home_team.map(cidx).to_numpy(),
+        away_club=m.away_team.map(cidx).to_numpy(),
+        club_league=lg_codes,
+        clubs=clubs,
         home_state=np.array([sidx[k] for k in zip(m.home_manager, m.block, strict=True)]),
         away_state=np.array([sidx[k] for k in zip(m.away_manager, m.block, strict=True)]),
-        states=st, state_matrix=mat, gap_years=gaps, managers=sorted(st.manager.unique()),
-        home_ten=_tenure_cat(m.home_tenure), away_ten=_tenure_cat(m.away_tenure), luck_diff=luck,
-        cs_home=cs_h, cs_away=cs_a, logv_obs=logv, logv_fill=fill,
+        states=st,
+        state_matrix=mat,
+        gap_years=gaps,
+        managers=sorted(st.manager.unique()),
+        home_ten=_tenure_cat(m.home_tenure),
+        away_ten=_tenure_cat(m.away_tenure),
+        luck_diff=luck,
+        cs_home=cs_h,
+        cs_away=cs_a,
+        logv_obs=logv,
+        logv_fill=fill,
         cs_table=cs.rename(columns={"l": "league", "s": "season", "c": "club"})[
-            ["league", "season", "club", "club_idx"]],
+            ["league", "season", "club", "club_idx"]
+        ],
         logv_club_mean=cs.club_mean.to_numpy(float),
         intl_state=np.array([sidx[k] for k in zip(intl.manager, intl.block, strict=True)], dtype=int),
-        intl_r=intl.r.to_numpy(float), intl_w=intl.w.to_numpy(float),
-        dropped={"no_manager": int(no_mgr.sum()),
-                 "unknown_tenure": int(m.home_tenure.isna().sum() + m.away_tenure.isna().sum()),
-                 "missing_value": int(np.isnan(logv).sum())},
+        intl_r=intl.r.to_numpy(float),
+        intl_w=intl.w.to_numpy(float),
+        dropped={
+            "no_manager": int(no_mgr.sum()),
+            "unknown_tenure": int(m.home_tenure.isna().sum() + m.away_tenure.isna().sum()),
+            "missing_value": int(np.isnan(logv).sum()),
+        },
     )
 
 
@@ -148,7 +181,7 @@ def _ou_states(d: ModelData, tau: pt.TensorVariable, gamma: pt.TensorVariable) -
     """Non-centred OU deviations eta for every manager state (exact discretisation)."""
     n_states = len(d.states)
     z = pm.Normal("eta_z", 0, 1, shape=n_states)
-    zp = pt.concatenate([z, pt.zeros(1)])[d.state_matrix]          # (n_mgr, J)
+    zp = pt.concatenate([z, pt.zeros(1)])[d.state_matrix]  # (n_mgr, J)
     rho = pt.exp(-gamma * d.gap_years)
     cols = [tau * zp[:, 0]]
     for j in range(1, d.state_matrix.shape[1]):
@@ -159,15 +192,21 @@ def _ou_states(d: ModelData, tau: pt.TensorVariable, gamma: pt.TensorVariable) -
 
 
 def build_model(d: ModelData) -> pm.Model:
-    coords = {"manager": d.managers, "club": d.clubs, "state": np.arange(len(d.states)),
-              "league_season": [f"{a} {b}" for a, b in d.ls_labels], "tenure": ["year1", "year2"]}
+    coords = {
+        "manager": d.managers,
+        "club": d.clubs,
+        "state": np.arange(len(d.states)),
+        "league_season": [f"{a} {b}" for a, b in d.ls_labels],
+        "tenure": ["year1", "year2"],
+    }
     n_league = int(d.club_league.max()) + 1
     with pm.Model(coords=coords) as model:
         sigma = pm.HalfNormal("sigma", 2.0)
         h0 = pm.Normal("h0", 0.3, 0.3)
         sigma_h = pm.HalfNormal("sigma_h", 0.2)
-        h = pm.Deterministic("h", h0 + sigma_h * pm.Normal("h_z", 0, 1, dims="league_season"),
-                             dims="league_season")
+        h = pm.Deterministic(
+            "h", h0 + sigma_h * pm.Normal("h_z", 0, 1, dims="league_season"), dims="league_season"
+        )
         sigma_kappa = pm.HalfNormal("sigma_kappa", 0.5)
         k_raw = sigma_kappa * pm.Normal("kappa_z", 0, 1, dims="club")
         lg_mean = pt.zeros(n_league)
@@ -182,8 +221,7 @@ def build_model(d: ModelData) -> pm.Model:
         cm = d.logv_club_mean - d.logv_club_mean.mean()
         strength = pm.Deterministic(
             "strength",
-            kappa[d.cs_table.club_idx.to_numpy()] + b_between * cm
-            + b_value * (logv - d.logv_club_mean),
+            kappa[d.cs_table.club_idx.to_numpy()] + b_between * cm + b_value * (logv - d.logv_club_mean),
         )
         sigma_mu = pm.HalfNormal("sigma_mu", 0.3)
         mu = pm.Deterministic("mu", sigma_mu * pm.Normal("mu_z", 0, 1, dims="manager"), dims="manager")
@@ -195,11 +233,16 @@ def build_model(d: ModelData) -> pm.Model:
         delta = pm.Normal("delta", 0, 0.2, dims="tenure")
         delta_full = pt.concatenate([delta, pt.zeros(1)])
         beta = pm.Normal("beta", 0, 0.25)
-        mean = (h[d.ls_idx]
-                + strength[d.cs_home] - strength[d.cs_away]
-                + theta[d.home_state] - theta[d.away_state]
-                + delta_full[d.home_ten] - delta_full[d.away_ten]
-                + beta * d.luck_diff)
+        mean = (
+            h[d.ls_idx]
+            + strength[d.cs_home]
+            - strength[d.cs_away]
+            + theta[d.home_state]
+            - theta[d.away_state]
+            + delta_full[d.home_ten]
+            - delta_full[d.away_ten]
+            + beta * d.luck_diff
+        )
         pm.Normal("y", mean, sigma / np.sqrt(d.w), observed=d.y)
         if len(d.intl_r):
             lam_int = pm.Normal("lambda_int", 0.5, 0.5)

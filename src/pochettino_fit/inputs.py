@@ -27,10 +27,17 @@ import pyarrow.parquet as pq
 from pochettino_fit.config import ROOT, load_config
 
 FOTMOB = "data/raw/united_2026_27_fotmob.csv"
-FOTMOB_ROWS_AT_FREEZE = 10          # gameweeks 1-10; the notes held exactly these at the freeze (3,031 bytes)
-TRACKED = ["config.yaml", "data/united_squad_2026_27.csv", "data/managers_2026_27.csv",
-           "data/team_names.csv", "data/team_names_manual.csv", "data/international_matches.csv",
-           "docs/data/profile.json", "docs/data/backtest.json"]
+FOTMOB_ROWS_AT_FREEZE = 10  # gameweeks 1-10; the notes held exactly these at the freeze (3,031 bytes)
+TRACKED = [
+    "config.yaml",
+    "data/united_squad_2026_27.csv",
+    "data/managers_2026_27.csv",
+    "data/team_names.csv",
+    "data/team_names_manual.csv",
+    "data/international_matches.csv",
+    "docs/data/profile.json",
+    "docs/data/backtest.json",
+]
 PROCESSED = ["matches.parquet"]
 POSTERIOR_SUFFIXES = [".nc", ".states.parquet", ".cs.parquet", ".ls.parquet", ".clubs.parquet"]
 
@@ -91,9 +98,17 @@ def raw_entries(raw: Path) -> list[dict[str, Any]]:
     out = []
     for rel, m in sorted(man.items()):
         p = raw / rel
-        out.append({"path": f"data/raw/{rel}", "role": "raw download", "source": m["url"],
-                    "date": m["downloaded"][:10], "sha256": m["sha256"], "bytes": m["bytes"],
-                    "rows": count_rows(p) if p.exists() else None})
+        out.append(
+            {
+                "path": f"data/raw/{rel}",
+                "role": "raw download",
+                "source": m["url"],
+                "date": m["downloaded"][:10],
+                "sha256": m["sha256"],
+                "bytes": m["bytes"],
+                "rows": count_rows(p) if p.exists() else None,
+            }
+        )
     return out
 
 
@@ -105,9 +120,16 @@ def processed_entries(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     proc = ROOT / cfg["paths"]["processed"]
     post = Path(cfg["forecast"]["posterior"])
     names = PROCESSED + [post.with_suffix(s).name for s in POSTERIOR_SUFFIXES]
-    return [{"path": f"data/processed/{n}", "role": "processed (built locally)",
-             "source": "built by this package from the raw files above", "date": mtime_date(proc / n),
-             **fingerprint(proc / n)} for n in names]
+    return [
+        {
+            "path": f"data/processed/{n}",
+            "role": "processed (built locally)",
+            "source": "built by this package from the raw files above",
+            "date": mtime_date(proc / n),
+            **fingerprint(proc / n),
+        }
+        for n in names
+    ]
 
 
 def tracked_entries(commit: str) -> list[dict[str, Any]]:
@@ -116,44 +138,75 @@ def tracked_entries(commit: str) -> list[dict[str, Any]]:
         data = git_bytes(commit, rel)
         if data is None:
             raise FileNotFoundError(f"{rel} not in commit {commit}")
-        out.append({"path": rel, "role": "tracked in git", "git": True,
-                    "source": f"this repository at {commit[:7]}", "date": last_change(commit, rel),
-                    **fingerprint_bytes(data, rows_in(rel, data))})
+        out.append(
+            {
+                "path": rel,
+                "role": "tracked in git",
+                "git": True,
+                "source": f"this repository at {commit[:7]}",
+                "date": last_change(commit, rel),
+                **fingerprint_bytes(data, rows_in(rel, data)),
+            }
+        )
     return out
 
 
 def last_change(commit: str, rel: str) -> str:
-    r = subprocess.run(["git", "log", "-1", "--format=%cs", commit, "--", rel], cwd=ROOT,
-                       capture_output=True, text=True, check=True)
+    r = subprocess.run(
+        ["git", "log", "-1", "--format=%cs", commit, "--", rel],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     return r.stdout.strip()
 
 
 def fotmob_entry() -> dict[str, Any]:
     p = ROOT / FOTMOB
-    return {"path": FOTMOB, "role": "hand-collected notes (local only, never published)",
-            "source": "FotMob match pages, copied by hand; fingerprint covers the header and gameweeks 1-10",
-            "date": "2026-11-13", **fingerprint(p, FOTMOB_ROWS_AT_FREEZE)}
+    return {
+        "path": FOTMOB,
+        "role": "hand-collected notes (local only, never published)",
+        "source": "FotMob match pages, copied by hand; fingerprint covers the header and gameweeks 1-10",
+        "date": "2026-11-13",
+        **fingerprint(p, FOTMOB_ROWS_AT_FREEZE),
+    }
 
 
-KEY_PACKAGES = ["numpy", "pandas", "scipy", "statsmodels", "pymc", "pytensor", "arviz", "xarray", "numba",
-                "pyarrow", "h5netcdf"]
+KEY_PACKAGES = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "statsmodels",
+    "pymc",
+    "pytensor",
+    "arviz",
+    "xarray",
+    "numba",
+    "pyarrow",
+    "h5netcdf",
+]
 
 
 def environment(freeze_time: str) -> dict[str, Any]:
     """Python and key package versions here, and which packages changed after the freeze."""
     dists = list(importlib.metadata.distributions())
     cutoff = dt.datetime.fromisoformat(freeze_time).timestamp()
-    later = sorted({d.metadata["Name"] for d in dists
-                    if d._path.stat().st_mtime > cutoff})  # type: ignore[attr-defined]
-    return {"python": platform.python_version(), "platform": platform.system(),
-            "packages": {k: importlib.metadata.version(k) for k in KEY_PACKAGES},
-            "freeze_commit_time": freeze_time, "packages_changed_after_freeze": later,
-            "lock_file": "requirements.lock"}
+    later = sorted({d.metadata["Name"] for d in dists if d._path.stat().st_mtime > cutoff})  # type: ignore[attr-defined]
+    return {
+        "python": platform.python_version(),
+        "platform": platform.system(),
+        "packages": {k: importlib.metadata.version(k) for k in KEY_PACKAGES},
+        "freeze_commit_time": freeze_time,
+        "packages_changed_after_freeze": later,
+        "lock_file": "requirements.lock",
+    }
 
 
 def commit_time(commit: str) -> str:
-    r = subprocess.run(["git", "show", "-s", "--format=%cI", commit], cwd=ROOT, capture_output=True,
-                       text=True, check=True)
+    r = subprocess.run(
+        ["git", "show", "-s", "--format=%cI", commit], cwd=ROOT, capture_output=True, text=True, check=True
+    )
     return r.stdout.strip()
 
 
@@ -162,11 +215,14 @@ def build(cfg: dict[str, Any]) -> dict[str, Any]:
     frozen = json.loads(sorted(fdir.glob("*.json"))[0].read_text(encoding="utf-8"))
     commit = frozen["git"]["commit"]
     files = raw_entries(ROOT / cfg["paths"]["raw"]) + [fotmob_entry()] + processed_entries(cfg)
-    return {"frozen_forecast": f"docs/forecasts/{frozen['frozen_on']}.json", "commit": commit,
-            "note": "Fingerprints only (path, SHA-256, size, row count, source, date); no data values. "
-                    "Check with pytest tests/test_inputs.py: files not on this machine are skipped.",
-            "environment": environment(commit_time(commit)),
-            "files": files + tracked_entries(commit)}
+    return {
+        "frozen_forecast": f"docs/forecasts/{frozen['frozen_on']}.json",
+        "commit": commit,
+        "note": "Fingerprints only (path, SHA-256, size, row count, source, date); no data values. "
+        "Check with pytest tests/test_inputs.py: files not on this machine are skipped.",
+        "environment": environment(commit_time(commit)),
+        "files": files + tracked_entries(commit),
+    }
 
 
 def main() -> None:

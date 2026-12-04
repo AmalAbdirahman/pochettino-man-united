@@ -16,16 +16,22 @@ from scipy import stats
 @dataclass
 class Noise:
     """Common random numbers for n draws and F fixtures."""
+
     z_home: np.ndarray
     z_away: np.ndarray
     u_home: np.ndarray
     u_away: np.ndarray
-    tie: np.ndarray           # (n, teams) tie-breaker
+    tie: np.ndarray  # (n, teams) tie-breaker
 
     @classmethod
     def make(cls, n: int, n_fix: int, n_teams: int, rng: np.random.Generator) -> "Noise":
-        return cls(rng.normal(size=(n, n_fix)), rng.normal(size=(n, n_fix)), rng.random((n, n_fix)),
-                   rng.random((n, n_fix)), rng.random((n, n_teams)))
+        return cls(
+            rng.normal(size=(n, n_fix)),
+            rng.normal(size=(n, n_fix)),
+            rng.random((n, n_fix)),
+            rng.random((n, n_fix)),
+            rng.random((n, n_teams)),
+        )
 
 
 def fill_npxg(m: pd.DataFrame, pen_xg_rate: float) -> pd.DataFrame:
@@ -55,8 +61,15 @@ def remaining_fixtures(played: pd.DataFrame, teams: list[int]) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["home_team", "away_team"])
 
 
-def goals(lam: np.ndarray, z: np.ndarray, u: np.ndarray, s: float, f: np.ndarray | float,
-          pen_rate: float, k: float = 1.0) -> np.ndarray:
+def goals(
+    lam: np.ndarray,
+    z: np.ndarray,
+    u: np.ndarray,
+    s: float,
+    f: np.ndarray | float,
+    pen_rate: float,
+    k: float = 1.0,
+) -> np.ndarray:
     """Goals from expected npxG lam with shock exp(s z - s^2/2), league calibration k (non-penalty goals
     per npxG), finishing f and penalties. s = 0 switches the shock off."""
     rate = k * np.asarray(f) * lam * np.exp(s * z - s**2 / 2) + pen_rate
@@ -73,8 +86,15 @@ def one_hot(idx: np.ndarray, n: int) -> np.ndarray:
     return out
 
 
-def season_table(gh: np.ndarray, ga: np.ndarray, hi: np.ndarray, ai: np.ndarray, n_teams: int,
-                 base: dict[str, np.ndarray], tie: np.ndarray) -> dict[str, np.ndarray]:
+def season_table(
+    gh: np.ndarray,
+    ga: np.ndarray,
+    hi: np.ndarray,
+    ai: np.ndarray,
+    n_teams: int,
+    base: dict[str, np.ndarray],
+    tie: np.ndarray,
+) -> dict[str, np.ndarray]:
     """Final points, goal difference and position for every draw (position 1 = top)."""
     H, A = one_hot(hi, n_teams), one_hot(ai, n_teams)
     pts = points(gh, ga) @ H + points(ga, gh) @ A + base["pts"]

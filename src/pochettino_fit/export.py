@@ -27,8 +27,11 @@ def manifest(forecasts: Path, data: Path) -> dict[str, Any]:
     missing = [f for f in PAGE_DATA if not (data / f).exists()]
     if missing:
         raise FileNotFoundError(f"missing page data: {missing}")
-    return {"original_forecast": f"forecasts/{files[0]}", "revisions": [f"forecasts/{f}" for f in files[1:]],
-            "data": {f.removesuffix(".json"): f"data/{f}" for f in PAGE_DATA}}
+    return {
+        "original_forecast": f"forecasts/{files[0]}",
+        "revisions": [f"forecasts/{f}" for f in files[1:]],
+        "data": {f.removesuffix(".json"): f"data/{f}" for f in PAGE_DATA},
+    }
 
 
 def git(*args: str) -> str:
@@ -41,8 +44,11 @@ def refresh_manifest(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     data = ROOT / cfg["paths"]["docs_data"]
     changed = git("status", "--porcelain").splitlines()
     dirty = any(not line.endswith("docs/data/manifest.json") for line in changed)
-    out = {**manifest(ROOT / cfg["paths"]["forecasts"], data),
-           "built_from_commit": git("rev-parse", "--short", "HEAD"), "uncommitted_changes": dirty}
+    out = {
+        **manifest(ROOT / cfg["paths"]["forecasts"], data),
+        "built_from_commit": git("rev-parse", "--short", "HEAD"),
+        "uncommitted_changes": dirty,
+    }
     (data / "manifest.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     return out
 

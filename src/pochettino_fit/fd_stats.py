@@ -26,7 +26,7 @@ def load_all(raw: Path, seasons: list[str]) -> pd.DataFrame:
         for lg in S.BIG5:
             if (raw / "football_data" / f"{lg}_{football_data_season_code(s)}.csv").exists():
                 d = S.load_football_data(raw, lg, football_data_season_code(s))
-                parts.append(d.assign(season=s))     # by file: 2019-20 ran into July 2020
+                parts.append(d.assign(season=s))  # by file: 2019-20 ran into July 2020
     return pd.concat([p.dropna(axis=1, how="all") for p in parts], ignore_index=True)
 
 
@@ -51,9 +51,18 @@ def long_form(j: pd.DataFrame) -> pd.DataFrame:
     """One row per team per match: own stats as *_for, opponent's as *_against."""
     out = []
     for me, op in (("home", "away"), ("away", "home")):
-        d = pd.DataFrame({"match_id": j.match_id, "league": j.league, "season": j.season, "date": j.date,
-                          "team": j[f"{me}_team"], "opponent": j[f"{op}_team"],
-                          "manager": j[f"{me}_manager"], "is_home": me == "home"})
+        d = pd.DataFrame(
+            {
+                "match_id": j.match_id,
+                "league": j.league,
+                "season": j.season,
+                "date": j.date,
+                "team": j[f"{me}_team"],
+                "opponent": j[f"{op}_team"],
+                "manager": j[f"{me}_manager"],
+                "is_home": me == "home",
+            }
+        )
         for x in STATS:
             d[f"{x}_for"] = pd.to_numeric(j[f"{me}_{x}"], errors="coerce")
             d[f"{x}_against"] = pd.to_numeric(j[f"{op}_{x}"], errors="coerce")
@@ -78,9 +87,11 @@ def main() -> None:
     t, dropped = build(cfg)
     path = ROOT / cfg["paths"]["processed"] / "fd_team_matches.parquet"
     t.to_parquet(path, index=False)
-    print(f"{len(t)} team-match rows, {t.match_id.nunique()} matches, {dropped} football-data rows "
-          f"without a match-table row; {t.date.min().date()} to {t.date.max().date()}; "
-          f"missing shots {t.shots_for.isna().mean():.3%}, corners {t.corners_for.isna().mean():.3%}")
+    print(
+        f"{len(t)} team-match rows, {t.match_id.nunique()} matches, {dropped} football-data rows "
+        f"without a match-table row; {t.date.min().date()} to {t.date.max().date()}; "
+        f"missing shots {t.shots_for.isna().mean():.3%}, corners {t.corners_for.isna().mean():.3%}"
+    )
     print("written", path)
 
 

@@ -33,7 +33,7 @@ MODEL_FIELDS = ("effect", "inside_interval", "inside_interval_share")
 MODES = ("derived_only", "results_only")
 NOTES = {
     "derived_only": "FotMob xG and chance-quality values are kept local (not for republication). "
-                    "This file holds results, the frozen bands and our own model outputs only.",
+    "This file holds results, the frozen bands and our own model outputs only.",
     "results_only": "Results and the frozen bands only. Nothing computed from FotMob xG is published.",
 }
 STRIP = ("afc", "fc", "&", "and", "hove", "albion")
@@ -89,25 +89,38 @@ def predictive_interval(fx: dict[str, Any], sigma: float) -> list[float]:
 def per_match(row: pd.Series, fx: dict[str, Any], sigma: float) -> dict[str, Any]:
     actual = float(row.npxg_for - row.npxg_against)
     lo, hi = predictive_interval(fx, sigma)
-    return {"gameweek": int(row.gameweek), "opponent": fx["opponent"], "venue": fx["venue"],
-            "goals_for": int(row.goals_for), "goals_against": int(row.goals_against),
-            "points": int(row.points), "expected_points": fx["expected_points"],
-            "p_win_draw_loss": fx["p_win_draw_loss"],
-            "forecast_npxg_diff_mean": fx["npxg_diff_mean"],
-            "frozen_expected_npxg_diff_interval": fx["npxg_diff_interval"],
-            "predictive_npxg_diff_interval": [lo, hi], "interval": fx["interval"],
-            "inside_interval": bool(lo <= actual <= hi),
-            "actual_npxg_diff": actual, "observed_effect": actual - fx["baseline_npxg_diff_mean"]}
+    return {
+        "gameweek": int(row.gameweek),
+        "opponent": fx["opponent"],
+        "venue": fx["venue"],
+        "goals_for": int(row.goals_for),
+        "goals_against": int(row.goals_against),
+        "points": int(row.points),
+        "expected_points": fx["expected_points"],
+        "p_win_draw_loss": fx["p_win_draw_loss"],
+        "forecast_npxg_diff_mean": fx["npxg_diff_mean"],
+        "frozen_expected_npxg_diff_interval": fx["npxg_diff_interval"],
+        "predictive_npxg_diff_interval": [lo, hi],
+        "interval": fx["interval"],
+        "inside_interval": bool(lo <= actual <= hi),
+        "actual_npxg_diff": actual,
+        "observed_effect": actual - fx["baseline_npxg_diff_mean"],
+    }
 
 
-def points_band(fixtures: list[dict[str, Any]], idx: list[int], actual: int,
-                levels: list[float]) -> dict[str, Any]:
+def points_band(
+    fixtures: list[dict[str, Any]], idx: list[int], actual: int, levels: list[float]
+) -> dict[str, Any]:
     """Frozen-forecast distribution of United's points over the fixtures played so far."""
     digits = [np.frombuffer(fixtures[i]["points_draws"].encode(), np.uint8) - 48 for i in idx]
     draws = np.sum(digits, axis=0)
-    out: dict[str, Any] = {"matches": len(idx), "actual": actual, "forecast_median": float(np.median(draws)),
-                           "forecast_mean": float(draws.mean()),
-                           "pit": float(np.mean(draws < actual) + 0.5 * np.mean(draws == actual))}
+    out: dict[str, Any] = {
+        "matches": len(idx),
+        "actual": actual,
+        "forecast_median": float(np.median(draws)),
+        "forecast_mean": float(draws.mean()),
+        "pit": float(np.mean(draws < actual) + 0.5 * np.mean(draws == actual)),
+    }
     for lv in levels:
         out[f"{int(lv * 100)}"] = [float(q) for q in np.quantile(draws, [(1 - lv) / 2, (1 + lv) / 2])]
     out["inside_80"] = bool(out["80"][0] <= actual <= out["80"][1]) if "80" in out else None
@@ -120,16 +133,26 @@ def effect_update(prior_mean: float, prior_sd: float, sigma: float, obs: list[fl
     mean = (prior_mean / prior_sd**2 + sum(obs) / sigma**2) / prec
     sd = prec**-0.5
     k = float(norm.ppf(0.9))
-    return {"matches": len(obs), "mean": mean, "sd": sd, "80": [mean - k * sd, mean + k * sd],
-            "p_positive": float(norm.cdf(mean / sd)), "prior_mean": prior_mean, "prior_sd": prior_sd,
-            "sigma": sigma, "method": "normal update between refits (methods section 7)"}
+    return {
+        "matches": len(obs),
+        "mean": mean,
+        "sd": sd,
+        "80": [mean - k * sd, mean + k * sd],
+        "p_positive": float(norm.cdf(mean / sd)),
+        "prior_mean": prior_mean,
+        "prior_sd": prior_sd,
+        "sigma": sigma,
+        "method": "normal update between refits (methods section 7)",
+    }
 
 
 def chance_quality(fm: pd.DataFrame) -> dict[str, float]:
-    return {"matches": len(fm),
-            "npxg_per_shot_against": float(fm.npxg_against.sum() / fm.shots_against.sum()),
-            "big_chances_against_per_match": float(fm.big_chances_against.mean()),
-            "npxg_against_per_match": float(fm.npxg_against.mean())}
+    return {
+        "matches": len(fm),
+        "npxg_per_shot_against": float(fm.npxg_against.sum() / fm.shots_against.sum()),
+        "big_chances_against_per_match": float(fm.big_chances_against.mean()),
+        "npxg_against_per_match": float(fm.npxg_against.mean()),
+    }
 
 
 def track(frozen: dict[str, Any], fm: pd.DataFrame, levels: list[float]) -> dict[str, Any]:
@@ -141,13 +164,18 @@ def track(frozen: dict[str, Any], fm: pd.DataFrame, levels: list[float]) -> dict
         raise ValueError("the same frozen fixture matched twice")
     d = frozen["detectability"]
     rows = [per_match(r, fixtures[i], d["sigma"]) for (_, r), i in zip(after.iterrows(), idx, strict=True)]
-    out: dict[str, Any] = {"matches": rows, "effect": effect_update(
-        d["effect_mean"], d["effect_sd_now"], d["sigma"], [r["observed_effect"] for r in rows])}
+    out: dict[str, Any] = {
+        "matches": rows,
+        "effect": effect_update(
+            d["effect_mean"], d["effect_sd_now"], d["sigma"], [r["observed_effect"] for r in rows]
+        ),
+    }
     if rows:
         out["cumulative_points"] = points_band(fixtures, idx, sum(r["points"] for r in rows), levels)
         pts = np.cumsum([r["points"] for r in rows])
-        out["cumulative_by_match"] = [points_band(fixtures, idx[:k], int(pts[k - 1]), levels)
-                                      for k in range(1, len(rows) + 1)]
+        out["cumulative_by_match"] = [
+            points_band(fixtures, idx[:k], int(pts[k - 1]), levels) for k in range(1, len(rows) + 1)
+        ]
         out["inside_interval_share"] = float(np.mean([r["inside_interval"] for r in rows]))
         out["chance_quality_conceded"] = {"before": chance_quality(before), "since": chance_quality(after)}
     return out
@@ -169,14 +197,19 @@ def main() -> None:
     fdir = ROOT / cfg["paths"]["forecasts"]
     path, frozen = original_forecast(fdir)
     fm = S.load_fotmob_united(ROOT / cfg["paths"]["raw"])
-    out = {"frozen_forecast": path.name, "frozen_on": frozen["frozen_on"],
-           **track(frozen, fm, cfg["forecast"]["interval_levels"])}
+    out = {
+        "frozen_forecast": path.name,
+        "frozen_on": frozen["frozen_on"],
+        **track(frozen, fm, cfg["forecast"]["interval_levels"]),
+    }
     guarded_write(ROOT / cfg["paths"]["processed"] / "tracker_local.json", out, fdir)
     pub = publishable(out, cfg["tracker"]["publication"])
     guarded_write(ROOT / cfg["paths"]["docs_data"] / "tracker.json", pub, fdir)
     e = out["effect"]
-    print(f"{len(out['matches'])} matches since the freeze; effect {e['mean']:+.3f} "
-          f"(80% {e['80'][0]:+.3f} to {e['80'][1]:+.3f}), P(>0) {e['p_positive']:.2f}")
+    print(
+        f"{len(out['matches'])} matches since the freeze; effect {e['mean']:+.3f} "
+        f"(80% {e['80'][0]:+.3f} to {e['80'][1]:+.3f}), P(>0) {e['p_positive']:.2f}"
+    )
     if "cumulative_points" in out:
         c = out["cumulative_points"]
         print(f"points {c['actual']} vs frozen 80% band {c['80']} (PIT {c['pit']:.2f})")

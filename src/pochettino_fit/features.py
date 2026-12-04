@@ -9,8 +9,21 @@ import numpy as np
 import pandas as pd
 
 SET_PIECES = {"FromCorner", "SetPiece", "DirectFreekick"}
-_TRANSLIT = str.maketrans({"æ": "ae", "ø": "o", "ß": "ss", "œ": "oe", "ł": "l", "đ": "d",
-                           "Æ": "Ae", "Ø": "O", "Œ": "Oe", "Ł": "L", "Đ": "D"})
+_TRANSLIT = str.maketrans(
+    {
+        "æ": "ae",
+        "ø": "o",
+        "ß": "ss",
+        "œ": "oe",
+        "ł": "l",
+        "đ": "d",
+        "Æ": "Ae",
+        "Ø": "O",
+        "Œ": "Oe",
+        "Ł": "L",
+        "Đ": "D",
+    }
+)
 
 
 def name_key(name: object) -> str:
@@ -24,18 +37,15 @@ def name_key(name: object) -> str:
 
 # ---------- shots -> match npxG, truncated at the first red card ----------
 
+
 def add_game_state(shots: pd.DataFrame) -> pd.DataFrame:
     """Add the score difference (home minus away) just before each shot.
 
     Understat lists an own goal under the side that conceded it.
     """
     s = shots.sort_values(["understat_id", "minute", "shot_id"]).copy()
-    home_goal = ((s.result == "Goal") & (s.side == "home")) | (
-        (s.result == "OwnGoal") & (s.side == "away")
-    )
-    away_goal = ((s.result == "Goal") & (s.side == "away")) | (
-        (s.result == "OwnGoal") & (s.side == "home")
-    )
+    home_goal = ((s.result == "Goal") & (s.side == "home")) | ((s.result == "OwnGoal") & (s.side == "away"))
+    away_goal = ((s.result == "Goal") & (s.side == "away")) | ((s.result == "OwnGoal") & (s.side == "home"))
     diff = home_goal.astype(int) - away_goal.astype(int)
     s["score_diff_before"] = diff.groupby(s.understat_id).cumsum() - diff
     return s
@@ -55,9 +65,7 @@ def match_npxg(shots: pd.DataFrame, first_red: pd.Series) -> pd.DataFrame:
     red = s.understat_id.map(first_red)
     s["in_11v11"] = red.isna() | (s.minute < red)
     full = s.pivot_table(index="understat_id", columns="side", values="xg", aggfunc="sum")
-    part = s[s.in_11v11].pivot_table(
-        index="understat_id", columns="side", values="xg", aggfunc="sum"
-    )
+    part = s[s.in_11v11].pivot_table(index="understat_id", columns="side", values="xg", aggfunc="sum")
     pens = shots[(shots.situation == "Penalty") & (shots.result == "Goal")]
     pen_goals = pens.pivot_table(index="understat_id", columns="side", values="xg", aggfunc="size")
     ids = pd.Index(shots.understat_id.unique(), name="understat_id")
@@ -88,8 +96,12 @@ def one_row_problems(m: pd.DataFrame) -> list[str]:
         problems.append("duplicate match_id")
     if (m.home_team == m.away_team).any():
         problems.append("team plays itself")
-    sides = pd.concat([m[["date", "home_team"]].set_axis(["date", "team"], axis=1),
-                       m[["date", "away_team"]].set_axis(["date", "team"], axis=1)])
+    sides = pd.concat(
+        [
+            m[["date", "home_team"]].set_axis(["date", "team"], axis=1),
+            m[["date", "away_team"]].set_axis(["date", "team"], axis=1),
+        ]
+    )
     if sides.duplicated().any():
         problems.append("a team appears twice on one date")
     pair = m.apply(lambda r: frozenset((r.home_team, r.away_team)), axis=1)
@@ -99,6 +111,7 @@ def one_row_problems(m: pd.DataFrame) -> list[str]:
 
 
 # ---------- recent luck ----------
+
 
 def team_long(matches: pd.DataFrame) -> pd.DataFrame:
     """Two rows per match (one per team) with non-penalty goals and npxG for and against."""
@@ -133,6 +146,7 @@ def recent_luck(long: pd.DataFrame, window: int) -> pd.DataFrame:
 
 # ---------- manager spells and tenure ----------
 
+
 def manager_spells(games: pd.DataFrame) -> pd.DataFrame:
     """Spells from per-club game lists (tm_id, date, manager), all competitions.
 
@@ -143,8 +157,11 @@ def manager_spells(games: pd.DataFrame) -> pd.DataFrame:
     new = g.mkey != g.groupby("tm_id").mkey.shift()
     g["spell"] = new.cumsum()
     sp = g.groupby("spell").agg(
-        tm_id=("tm_id", "first"), manager=("manager", "first"), mkey=("mkey", "first"),
-        start=("date", "min"), last_game=("date", "max"),
+        tm_id=("tm_id", "first"),
+        manager=("manager", "first"),
+        mkey=("mkey", "first"),
+        start=("date", "min"),
+        last_game=("date", "max"),
     )
     first_seen = g.groupby("tm_id").date.min()
     sp["censored"] = sp.start.eq(sp.tm_id.map(first_seen))
@@ -158,6 +175,7 @@ def tenure_year(date: pd.Series, start: pd.Series, cap: int) -> pd.Series:
 
 
 # ---------- squad value ----------
+
 
 def squad_values(
     vals: pd.DataFrame, seasons: list[str], mmdd: str, window_days: int, min_players: int

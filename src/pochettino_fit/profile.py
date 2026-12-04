@@ -39,21 +39,31 @@ SHARED = [
     Metric("shots_for_pm", "Shots for per match", "shots_for"),
     Metric("shots_against_pm", "Shots against per match", "shots_against"),
     Metric("setpiece_share_for", "Set-piece share of npxG for", "setpiece_npxg_for", "npxg_for"),
-    Metric("setpiece_share_against", "Set-piece share of npxG against", "setpiece_npxg_against",
-           "npxg_against"),
+    Metric(
+        "setpiece_share_against", "Set-piece share of npxG against", "setpiece_npxg_against", "npxg_against"
+    ),
 ]
 UNDERSTAT = SHARED + [
     Metric("npxg_per_shot_for_close", "npxG per shot for", "npxg_close_for", "shots_close_for", CLOSE),
-    Metric("npxg_per_shot_against_close", "npxG per shot against", "npxg_close_against",
-           "shots_close_against", CLOSE),
+    Metric(
+        "npxg_per_shot_against_close",
+        "npxG per shot against",
+        "npxg_close_against",
+        "shots_close_against",
+        CLOSE,
+    ),
     Metric("ppda", "PPDA (own pressing; lower = more pressing)", "ppda_for"),
     Metric("deep_for_pm", "Deep completions for per match", "deep_for"),
     Metric("deep_against_pm", "Deep completions against per match", "deep_against"),
 ]
 FOTMOB = SHARED + [
     Metric("possession", "Possession %", "possession_for"),
-    Metric("field_tilt", "Field tilt (share of accurate passes in the opposition half)", "opp_half_for",
-           "opp_half_total"),
+    Metric(
+        "field_tilt",
+        "Field tilt (share of accurate passes in the opposition half)",
+        "opp_half_for",
+        "opp_half_total",
+    ),
     Metric("npxg_per_shot_for", "npxG per shot for", "npxg_for", "shots_for"),
     Metric("npxg_per_shot_against", "npxG per shot against", "npxg_against", "shots_against"),
     Metric("big_chances_for_pm", "Big chances for per match", "big_chances_for"),
@@ -87,8 +97,13 @@ def percentile(value: float, others: np.ndarray) -> tuple[float, int]:
     return float(100 * below / (len(allv) - 1)), int(np.sum(allv > value) + 1)
 
 
-def summarise(df: pd.DataFrame, metrics: list[Metric], w: np.ndarray, pc: dict[str, Any],
-              league: pd.DataFrame | None = None) -> list[dict[str, Any]]:
+def summarise(
+    df: pd.DataFrame,
+    metrics: list[Metric],
+    w: np.ndarray,
+    pc: dict[str, Any],
+    league: pd.DataFrame | None = None,
+) -> list[dict[str, Any]]:
     rng = np.random.default_rng(pc["seed"])
     a = (1 - pc["interval"]) / 2
     out = []
@@ -97,8 +112,14 @@ def summarise(df: pd.DataFrame, metrics: list[Metric], w: np.ndarray, pc: dict[s
             continue
         v = weighted_ratio(df, m, w)
         lo, hi = np.quantile(bootstrap(df, m, w, pc["bootstrap"], rng), [a, 1 - a])
-        row = {"metric": m.name, "label": m.label, "game_state": m.game_state, "value": v,
-               "lo": float(lo), "hi": float(hi)}
+        row = {
+            "metric": m.name,
+            "label": m.label,
+            "game_state": m.game_state,
+            "value": v,
+            "lo": float(lo),
+            "hi": float(hi),
+        }
         if league is not None:
             vals = league_values(league, m, pc)
             row["percentile"], row["rank"] = percentile(v, vals)
@@ -109,30 +130,55 @@ def summarise(df: pd.DataFrame, metrics: list[Metric], w: np.ndarray, pc: dict[s
 
 def league_values(league: pd.DataFrame, m: Metric, pc: dict[str, Any]) -> np.ndarray:
     ref = pd.Timestamp(pc["reference_date"])
-    return np.array([weighted_ratio(g, m, recency_weights(g.date, ref, pc["half_life_days"]))
-                     for _, g in league.groupby("team")])
+    return np.array(
+        [
+            weighted_ratio(g, m, recency_weights(g.date, ref, pc["half_life_days"]))
+            for _, g in league.groupby("team")
+        ]
+    )
 
 
 def fotmob_frame(raw: Path, matches: pd.DataFrame, team: int, season: str) -> pd.DataFrame:
     """FotMob United rows with dates from the match table (same date-order matching as dataset.py)."""
     fm = S.load_fotmob_united(raw).sort_values("gameweek").reset_index(drop=True)
-    utd = matches[(matches.season == season) & (matches.xg_source == "fotmob")
-                  & ((matches.home_team == team) | (matches.away_team == team))].sort_values("date")
+    utd = matches[
+        (matches.season == season)
+        & (matches.xg_source == "fotmob")
+        & ((matches.home_team == team) | (matches.away_team == team))
+    ].sort_values("date")
     if len(utd) != len(fm):
         raise ValueError(f"FotMob rows {len(fm)} vs match table {len(utd)}")
     fm["date"] = utd.date.to_numpy()
-    fm = fm.rename(columns={"xg_set_for": "setpiece_npxg_for", "xg_set_against": "setpiece_npxg_against",
-                            "acc_passes_opp_half_for": "opp_half_for"})
+    fm = fm.rename(
+        columns={
+            "xg_set_for": "setpiece_npxg_for",
+            "xg_set_against": "setpiece_npxg_against",
+            "acc_passes_opp_half_for": "opp_half_for",
+        }
+    )
     fm["opp_half_total"] = fm.opp_half_for + fm.acc_passes_opp_half_against
     return fm
 
 
-def block(source: str, season: str, df: pd.DataFrame, metrics: list[Metric], pc: dict[str, Any],
-          publishable: bool, league: pd.DataFrame | None = None) -> dict[str, Any]:
+def block(
+    source: str,
+    season: str,
+    df: pd.DataFrame,
+    metrics: list[Metric],
+    pc: dict[str, Any],
+    publishable: bool,
+    league: pd.DataFrame | None = None,
+) -> dict[str, Any]:
     w = recency_weights(df.date, pd.Timestamp(pc["reference_date"]), pc["half_life_days"])
-    return {"source": source, "season": season, "publishable": publishable, "matches": len(df),
-            "first": str(pd.Timestamp(df.date.min()).date()), "last": str(pd.Timestamp(df.date.max()).date()),
-            "metrics": summarise(df, metrics, w, pc, league)}
+    return {
+        "source": source,
+        "season": season,
+        "publishable": publishable,
+        "matches": len(df),
+        "first": str(pd.Timestamp(df.date.min()).date()),
+        "last": str(pd.Timestamp(df.date.max()).date()),
+        "metrics": summarise(df, metrics, w, pc, league),
+    }
 
 
 def build(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -147,20 +193,28 @@ def build(cfg: dict[str, Any]) -> dict[str, Any]:
     blocks = [
         block("understat", pc["understat_season"], us, UNDERSTAT, pc, True, league),
         block("fotmob", pc["fotmob_season"], fm, FOTMOB, pc, False),
-        block("understat+fotmob", f"{pc['understat_season']} and {pc['fotmob_season']}", both, SHARED, pc,
-              False),
+        block(
+            "understat+fotmob", f"{pc['understat_season']} and {pc['fotmob_season']}", both, SHARED, pc, False
+        ),
     ]
-    return {"reference_date": str(pc["reference_date"]), "half_life_days": pc["half_life_days"],
-            "interval": pc["interval"], "finishing": finishing(cfg, S.load_understat_player_shots(raw)),
-            "profile": blocks}
+    return {
+        "reference_date": str(pc["reference_date"]),
+        "half_life_days": pc["half_life_days"],
+        "interval": pc["interval"],
+        "finishing": finishing(cfg, S.load_understat_player_shots(raw)),
+        "profile": blocks,
+    }
 
 
 def publishable(full: dict[str, Any]) -> dict[str, Any]:
     """Drop every block built from local-only data, and say what was withheld."""
     out = dict(full)
     out["profile"] = [b for b in full["profile"] if b["publishable"]]
-    out["withheld"] = [f"{b['source']} {b['season']}: local-only FotMob data, not published"
-                       for b in full["profile"] if not b["publishable"]]
+    out["withheld"] = [
+        f"{b['source']} {b['season']}: local-only FotMob data, not published"
+        for b in full["profile"]
+        if not b["publishable"]
+    ]
     return out
 
 
@@ -175,8 +229,9 @@ def print_summary(full: dict[str, Any]) -> None:
     for b in full["profile"]:
         print(f"\n[{b['source']} {b['season']}] {b['matches']} matches, publishable={b['publishable']}")
         for r in b["metrics"]:
-            pct = (f"  pct {r['percentile']:.0f} (rank {r['rank']}/{r['n_teams']})"
-                   if "percentile" in r else "")
+            pct = (
+                f"  pct {r['percentile']:.0f} (rank {r['rank']}/{r['n_teams']})" if "percentile" in r else ""
+            )
             print(f"  {r['label']:<62} {r['value']:7.3f}  [{r['lo']:.3f}, {r['hi']:.3f}]{pct}")
 
 

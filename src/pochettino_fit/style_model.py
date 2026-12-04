@@ -27,7 +27,7 @@ class StyleMetric:
     num: str
     den: str | None = None
     log: bool = False
-    better: str = ""          # "lower"/"higher" for weakness metrics (from United's point of view)
+    better: str = ""  # "lower"/"higher" for weakness metrics (from United's point of view)
     source: str = "understat"  # "understat" (archive to 2026-04-18) or "fd" (football-data, to the cut-off)
 
 
@@ -36,13 +36,23 @@ METRICS = [
     StyleMetric("shots_against", "Shots against per match", "shots_against", better="lower", source="fd"),
     StyleMetric("corners_for", "Corners for per match", "corners_for", source="fd"),
     StyleMetric("corners_against", "Corners against per match", "corners_against", source="fd"),
-    StyleMetric("npxg_per_shot_for", "npxG per shot for (level or one-goal states)", "npxg_close_for",
-                "shots_close_for"),
-    StyleMetric("npxg_per_shot_against", "npxG per shot against (level or one-goal states)",
-                "npxg_close_against", "shots_close_against", better="lower"),
+    StyleMetric(
+        "npxg_per_shot_for",
+        "npxG per shot for (level or one-goal states)",
+        "npxg_close_for",
+        "shots_close_for",
+    ),
+    StyleMetric(
+        "npxg_per_shot_against",
+        "npxG per shot against (level or one-goal states)",
+        "npxg_close_against",
+        "shots_close_against",
+        better="lower",
+    ),
     StyleMetric("setpiece_share_for", "Set-piece share of npxG for", "setpiece_npxg_for", "npxg_for"),
-    StyleMetric("setpiece_npxg_against", "Set-piece npxG against per match", "setpiece_npxg_against",
-                better="lower"),
+    StyleMetric(
+        "setpiece_npxg_against", "Set-piece npxG against per match", "setpiece_npxg_against", better="lower"
+    ),
     StyleMetric("npxg_against", "npxG against per match", "npxg_against", better="lower"),
     StyleMetric("ppda", "PPDA (lower = more pressing)", "ppda_for", log=True),
     StyleMetric("deep_for", "Deep completions for per match", "deep_for"),
@@ -62,7 +72,7 @@ class StyleData:
     managers: list[str]
     centre: float
     scale: float
-    rows: pd.DataFrame        # the rows used (for correlations and change detection)
+    rows: pd.DataFrame  # the rows used (for correlations and change detection)
 
 
 def raw_values(t: pd.DataFrame, m: StyleMetric) -> tuple[pd.Series, pd.Series]:
@@ -85,8 +95,18 @@ def prepare(t: pd.DataFrame, m: StyleMetric) -> StyleData:
     ls = pd.factorize(r.league + " " + r.season)[0]
     club, clubs = pd.factorize(r.team, sort=True)
     mgr, managers = pd.factorize(r.manager, sort=True)
-    return StyleData((x - centre) / scale, w, ls, club, mgr, list(clubs), list(managers), centre, scale,
-                     r.assign(z=(x - centre) / scale))
+    return StyleData(
+        (x - centre) / scale,
+        w,
+        ls,
+        club,
+        mgr,
+        list(clubs),
+        list(managers),
+        centre,
+        scale,
+        r.assign(z=(x - centre) / scale),
+    )
 
 
 def build_model(d: StyleData) -> pm.Model:
@@ -105,17 +125,31 @@ def build_model(d: StyleData) -> pm.Model:
 def sample(d: StyleData, s: dict, seed: int) -> dict[str, np.ndarray]:
     """Posterior draws, flattened over chains: theta (draws, managers), kappa (draws, clubs), scalars."""
     with build_model(d):
-        idata = pm.sample(draws=s["draws"], tune=s["tune"], chains=s["chains"], cores=s["cores"],
-                          target_accept=s["target_accept"], random_seed=seed,
-                          compile_kwargs={"mode": s["mode"]}, progressbar=False)
+        idata = pm.sample(
+            draws=s["draws"],
+            tune=s["tune"],
+            chains=s["chains"],
+            cores=s["cores"],
+            target_accept=s["target_accept"],
+            random_seed=seed,
+            compile_kwargs={"mode": s["mode"]},
+            progressbar=False,
+        )
     post = idata.posterior
 
     def flat(v: str) -> np.ndarray:
         a = post[v].values
         return a.reshape(-1, *a.shape[2:])
 
-    rhat = max(float(np.max(az.rhat(idata, var_names=[v])[v]))
-               for v in ("sigma_kappa", "sigma_theta", "sigma"))
-    return {"theta": flat("theta"), "kappa": flat("kappa"), "lam": flat("lam"),
-            "sigma_kappa": flat("sigma_kappa"),
-            "sigma_theta": flat("sigma_theta"), "sigma": flat("sigma"), "max_rhat": np.array(rhat)}
+    rhat = max(
+        float(np.max(az.rhat(idata, var_names=[v])[v])) for v in ("sigma_kappa", "sigma_theta", "sigma")
+    )
+    return {
+        "theta": flat("theta"),
+        "kappa": flat("kappa"),
+        "lam": flat("lam"),
+        "sigma_kappa": flat("sigma_kappa"),
+        "sigma_theta": flat("sigma_theta"),
+        "sigma": flat("sigma"),
+        "max_rhat": np.array(rhat),
+    }

@@ -13,8 +13,11 @@ def summary(p1: float) -> dict:
 
 
 def test_integer_keys_match_frozen_string_keys() -> None:
-    frozen = {"united_now": {"played": 10}, "contribution": {"mean": 0.5},
-              "baseline": {"position_probabilities": {"1": 0.3, "2": 0.7}, "p_top_half": 0.5}}
+    frozen = {
+        "united_now": {"played": 10},
+        "contribution": {"mean": 0.5},
+        "baseline": {"position_probabilities": {"1": 0.3, "2": 0.7}, "p_top_half": 0.5},
+    }
     frozen["pochettino"] = frozen["baseline"]
     assert mismatches(summary(0.3), frozen) == []
     expected = ["baseline.position_probabilities", "pochettino.position_probabilities"]

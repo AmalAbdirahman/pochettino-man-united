@@ -48,8 +48,10 @@ def rerun(cfg: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], int]:
     w = recency(m[m.date <= cutoff].date, cutoff + pd.Timedelta(days=1), fc["half_life_days"])
     k = sim.goal_calibration(m[m.date <= cutoff], w, pen_rate)
     sk = (st.shock_sd if fc["shock"] else 0.0, k if fc["calibrate"] else 1.0)
-    runs = {r: F.simulate_run(st, par, md[r], fu, fix, teams, utd, noise, base, pen_rate, sk)
-            for r in ("baseline", "pochettino")}
+    runs = {
+        r: F.simulate_run(st, par, md[r], fu, fix, teams, utd, noise, base, pen_rate, sk)
+        for r in ("baseline", "pochettino")
+    }
     out = F.assemble(cfg, runs, md, st, played, fix, teams, utd, pen_rate, pen_xg)
     return out, runs, teams.index(utd)
 
@@ -57,16 +59,24 @@ def rerun(cfg: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], int]:
 def mismatches(out: dict[str, Any], frozen: dict[str, Any]) -> list[str]:
     """Fields that differ after a JSON round trip (the frozen file has string keys, e.g. positions)."""
     same = json.loads(json.dumps({k: out[k] for k in CHECKED}))
-    return [f"{k}.{f}" for k in CHECKED for f in set(same[k]) | set(frozen[k])
-            if same[k].get(f) != frozen[k].get(f)]
+    return [
+        f"{k}.{f}"
+        for k in CHECKED
+        for f in set(same[k]) | set(frozen[k])
+        if same[k].get(f) != frozen[k].get(f)
+    ]
 
 
 def spread(runs: dict[str, Any], ui: int) -> dict[str, Any]:
     res: dict[str, Any] = {}
     for r, v in runs.items():
         pts, rest, pos = v["table"]["pts"][:, ui], v["table"]["rest_pts"][:, ui], v["table"]["pos"][:, ui]
-        res[r] = {"final_points_sd": float(np.std(pts)), "final_points_mean": float(np.mean(pts)),
-                  "rest_points_sd": float(np.std(rest)), "position_sd": float(np.std(pos))}
+        res[r] = {
+            "final_points_sd": float(np.std(pts)),
+            "final_points_mean": float(np.mean(pts)),
+            "rest_points_sd": float(np.std(rest)),
+            "position_sd": float(np.std(pos)),
+        }
     return res
 
 
@@ -78,8 +88,11 @@ def main() -> None:
     bad = mismatches(out, frozen)
     if bad:
         raise SystemExit(f"re-run does not reproduce {fpath.name} in {bad}; nothing written")
-    res = {"source": f"re-run of forecasts/{fpath.name}, reproduced exactly in {list(CHECKED)}",
-           "draws": int(len(runs["baseline"]["table"]["pts"])), **spread(runs, ui)}
+    res = {
+        "source": f"re-run of forecasts/{fpath.name}, reproduced exactly in {list(CHECKED)}",
+        "draws": int(len(runs["baseline"]["table"]["pts"])),
+        **spread(runs, ui),
+    }
     path = ROOT / cfg["paths"]["docs_data"] / "forecast_spread.json"
     Path(path).write_text(json.dumps(res, indent=2), encoding="utf-8")
     print(json.dumps(res, indent=2))

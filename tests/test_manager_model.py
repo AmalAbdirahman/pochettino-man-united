@@ -52,14 +52,25 @@ def test_model_logp_is_finite(tiny: tuple) -> None:
 
 def test_prepare_accepts_real_columns() -> None:
     """Real tables have dates but no block column, and NaN tenure/luck."""
-    m = pd.DataFrame({
-        "league": ["ENG"] * 2, "season": ["2020-21"] * 2,
-        "date": pd.to_datetime(["2020-09-01", "2021-02-01"]),
-        "home_team": [1, 2], "away_team": [2, 1], "home_manager": ["A", "B"], "away_manager": ["B", "A"],
-        "home_tenure": [1.0, np.nan], "away_tenure": [3.0, 2.0], "home_luck": [np.nan, 0.2],
-        "away_luck": [0.1, np.nan], "home_log_squad_value": [19.0, 20.0],
-        "away_log_squad_value": [20.0, 19.0], "w": [1.0, 0.5], "y": [0.3, -0.2],
-    })
+    m = pd.DataFrame(
+        {
+            "league": ["ENG"] * 2,
+            "season": ["2020-21"] * 2,
+            "date": pd.to_datetime(["2020-09-01", "2021-02-01"]),
+            "home_team": [1, 2],
+            "away_team": [2, 1],
+            "home_manager": ["A", "B"],
+            "away_manager": ["B", "A"],
+            "home_tenure": [1.0, np.nan],
+            "away_tenure": [3.0, 2.0],
+            "home_luck": [np.nan, 0.2],
+            "away_luck": [0.1, np.nan],
+            "home_log_squad_value": [19.0, 20.0],
+            "away_log_squad_value": [20.0, 19.0],
+            "w": [1.0, 0.5],
+            "y": [0.3, -0.2],
+        }
+    )
     d = prepare(m)
     assert len(d.states) == 4  # two managers x two half-season blocks
     assert d.home_ten.tolist() == [0, 2] and d.away_ten.tolist() == [2, 1]
@@ -69,8 +80,15 @@ def test_prepare_accepts_real_columns() -> None:
 def test_tiny_recovery_runs_clean(tiny: tuple) -> None:
     m, intl, truth = tiny
     with build_model(prepare(m, intl)):
-        idata = pm.sample(300, tune=300, chains=2, cores=1, random_seed=1, progressbar=False,
-                          compile_kwargs={"mode": "NUMBA"})
+        idata = pm.sample(
+            300,
+            tune=300,
+            chains=2,
+            cores=1,
+            random_seed=1,
+            progressbar=False,
+            compile_kwargs={"mode": "NUMBA"},
+        )
     assert int(idata.sample_stats["diverging"].values.sum()) < 10
     sig = idata.posterior["sigma"].values.ravel()
     assert np.quantile(sig, 0.01) < truth["scalars"]["sigma"] < np.quantile(sig, 0.99)

@@ -19,7 +19,8 @@ def test_readme_summary_matches_json() -> None:
     lo, hi = (int(v) for v in p["final_points"]["80"])
     ppda = fit["metrics"]["ppda"]
     expected = [
-        f"{c['mean']:+.1f} points", f"(80% range −{-int(c['80'][0])} to +{int(c['80'][1])})",
+        f"{c['mean']:+.1f} points",
+        f"(80% range −{-int(c['80'][0])} to +{int(c['80'][1])})",
         f"on {int(p['final_points']['median'])} points (80% range {lo} to {hi})",
         f"median position of {int(p['median_position'])}th",
         f"from {ppda['united_now']['mean']:.1f} under Carrick",
@@ -31,8 +32,10 @@ def test_readme_summary_matches_json() -> None:
     if c["80"][0] <= 0 <= c["80"][1]:
         expected.append("'no detectable effect' means 'not enough evidence', not 'average'.")
     tr = json.loads((ROOT / "docs/data/tracker.json").read_text(encoding="utf-8"))["cumulative_points"]
-    expected.append(f"Since the freeze: {tr['actual']} points from {tr['matches']} league matches, against a "
-                    f"frozen 80% band of {int(tr['80'][0])} to {int(tr['80'][1])}: "
-                    + ("inside the band" if tr["inside_80"] else "outside the band, a miss"))
+    expected.append(
+        f"Since the freeze: {tr['actual']} points from {tr['matches']} league matches, against a "
+        f"frozen 80% band of {int(tr['80'][0])} to {int(tr['80'][1])}: "
+        + ("inside the band" if tr["inside_80"] else "outside the band, a miss")
+    )
     missing = [e for e in expected if e not in readme]
     assert not missing, missing

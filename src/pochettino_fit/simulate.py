@@ -77,9 +77,14 @@ def make_world(size: dict[str, int], t: dict[str, Any], seed: int) -> World:
     rng = np.random.default_rng(seed)
     n_blocks = 2 * size["seasons"]
     n_mgr = 20 * size["leagues"] * size["clubs"] + 100
-    w = World(t=t, rng=rng, first_year=2014, n_blocks=n_blocks,
-              mu=rng.normal(0, t["sigma_mu"], n_mgr),
-              eta=ou_paths(n_mgr, n_blocks, t["tau"], t["gamma"], rng))
+    w = World(
+        t=t,
+        rng=rng,
+        first_year=2014,
+        n_blocks=n_blocks,
+        mu=rng.normal(0, t["sigma_mu"], n_mgr),
+        eta=ou_paths(n_mgr, n_blocks, t["tau"], t["gamma"], rng),
+    )
     for lg in range(size["leagues"]):
         names = [f"L{lg}C{c:02d}" for c in range(size["pool_clubs"])]
         k = rng.normal(0, t["sigma_kappa"], len(names))
@@ -125,8 +130,15 @@ def play(w: World, home: str, away: str, date: pd.Timestamp, ctx: dict[str, Any]
         strength = ctx["lam"] + w.kappa[club] + t["b_value"] * logv
         delta = t["delta"][ten - 1] if ten < 3 else 0.0
         mean += sign * (strength + w.theta(m, blk) + delta + t["beta"] * (0.0 if n == 0 else luck))
-        row.update({f"{side}_manager": f"M{m:04d}", f"{side}_tenure": ten, f"{side}_luck": luck,
-                    f"{side}_luck_n": n, f"{side}_log_squad_value": logv})
+        row.update(
+            {
+                f"{side}_manager": f"M{m:04d}",
+                f"{side}_tenure": ten,
+                f"{side}_luck": luck,
+                f"{side}_luck_n": n,
+                f"{side}_log_squad_value": logv,
+            }
+        )
     minutes = rng.uniform(10, 90) if rng.random() < t["red_card_prob"] else 90.0
     wgt = minutes / 90
     y = rng.normal(mean, t["sigma"] / np.sqrt(wgt))
@@ -136,13 +148,22 @@ def play(w: World, home: str, away: str, date: pd.Timestamp, ctx: dict[str, Any]
     for side, club, op in (("home", home, "away"), ("away", away, "home")):
         net = (goals[side] - xg[side]) - (goals[op] - xg[op])
         w.luck_hist.setdefault(club, []).append(net)
-    row.update({"minutes_11v11": minutes, "w": wgt, "y": y, "home_goals": goals["home"],
-                "away_goals": goals["away"], "true_mean": mean})
+    row.update(
+        {
+            "minutes_11v11": minutes,
+            "w": wgt,
+            "y": y,
+            "home_goals": goals["home"],
+            "away_goals": goals["away"],
+            "true_mean": mean,
+        }
+    )
     return row
 
 
-def manager_moves(w: World, clubs: list[str], points: dict[str, float], date: pd.Timestamp,
-                  season_end: bool) -> None:
+def manager_moves(
+    w: World, clubs: list[str], points: dict[str, float], date: pd.Timestamp, season_end: bool
+) -> None:
     """Sack bottom-3 managers with probability sack_prob; at season end some managers leave."""
     for club in sorted(clubs, key=lambda c: points.get(c, 0))[:3]:
         if w.rng.random() < w.t["sack_prob"]:
@@ -183,8 +204,14 @@ def simulate_league_season(w: World, lg: int, s: int, active: list[str], ctx: di
             half_pts[active[j]] += 3 if ag > hg else 1 if hg == ag else 0
             ctx["table"][active[i]] = ctx["table"].get(active[i], 0) + (3 if hg > ag else hg == ag)
             ctx["table"][active[j]] = ctx["table"].get(active[j], 0) + (3 if ag > hg else hg == ag)
-            rows.append({**r, "league": f"L{lg}", "season": f"{year}-{(year + 1) % 100:02d}",
-                         "league_elo": ctx["elo"]})
+            rows.append(
+                {
+                    **r,
+                    "league": f"L{lg}",
+                    "season": f"{year}-{(year + 1) % 100:02d}",
+                    "league_elo": ctx["elo"],
+                }
+            )
     manager_moves(w, active, half_pts, pd.Timestamp(f"{year + 1}-06-30"), season_end=True)
     return rows
 
@@ -194,8 +221,9 @@ def international(w: World, n_mgr: int) -> pd.DataFrame:
     t, rng, rows = w.t, w.rng, []
     candidates = [m for m in range(n_mgr) if m in w.employed_blocks]
     for m in rng.choice(candidates, size=min(t["n_international"], len(candidates)), replace=False):
-        free = [b for b in range(2 * w.first_year, 2 * w.first_year + w.n_blocks)
-                if b not in w.employed_blocks[m]]
+        free = [
+            b for b in range(2 * w.first_year, 2 * w.first_year + w.n_blocks) if b not in w.employed_blocks[m]
+        ]
         for blk in rng.choice(free, size=min(2, len(free)), replace=False) if free else []:
             for _ in range(t["intl_matches_per_block"]):
                 wq = 1.0 if rng.random() < 0.6 else 0.5
@@ -210,8 +238,10 @@ def simulate(size: dict[str, int], t: dict[str, Any], seed: int) -> tuple[pd.Dat
     for lg in range(size["leagues"]):
         actives[lg] = [f"L{lg}C{c:02d}" for c in range(size["clubs"])]
         for c in actives[lg]:
-            w.manager_of[c] = (w.new_manager(), pd.Timestamp("2014-07-01") - pd.Timedelta(
-                days=int(w.rng.integers(0, 1500))))
+            w.manager_of[c] = (
+                w.new_manager(),
+                pd.Timestamp("2014-07-01") - pd.Timedelta(days=int(w.rng.integers(0, 1500))),
+            )
     rows, h_truth, lam_truth = [], {}, {}
     for s in range(size["seasons"]):
         h, lam, elo = season_params(w, size, s)
@@ -233,20 +263,34 @@ def truth_tables(w: World, m: pd.DataFrame, intl: pd.DataFrame, h: dict, lam: di
     t = w.t
     managers = sorted(set(m.home_manager) | set(m.away_manager) | set(intl.manager))
     ids = [int(x[1:]) for x in managers]
-    blocks = pd.concat([m[["home_manager", "block"]].set_axis(["manager", "block"], axis=1),
-                        m[["away_manager", "block"]].set_axis(["manager", "block"], axis=1),
-                        intl[["manager", "block"]]]).drop_duplicates()
+    blocks = pd.concat(
+        [
+            m[["home_manager", "block"]].set_axis(["manager", "block"], axis=1),
+            m[["away_manager", "block"]].set_axis(["manager", "block"], axis=1),
+            intl[["manager", "block"]],
+        ]
+    ).drop_duplicates()
     blocks["theta"] = [w.theta(int(x[1:]), b) for x, b in zip(blocks.manager, blocks.block, strict=True)]
     clubs = sorted(set(m.home_team) | set(m.away_team))
     kappa = pd.Series([w.kappa[c] for c in clubs], index=clubs)
     kappa -= kappa.groupby(kappa.index.str[:2]).transform("mean")  # same constraint as the model
     return {
-        "scalars": {"sigma": t["sigma"], "tau": t["tau"], "gamma": t["gamma"], "beta": t["beta"],
-                    "b_value": t["b_value"], "delta_1": t["delta"][0], "delta_2": t["delta"][1],
-                    "sigma_mu": t["sigma_mu"], "sigma_kappa": t["sigma_kappa"],
-                    "lambda_int": t["lambda_int"], "sigma_int": t["sigma_int"]},
+        "scalars": {
+            "sigma": t["sigma"],
+            "tau": t["tau"],
+            "gamma": t["gamma"],
+            "beta": t["beta"],
+            "b_value": t["b_value"],
+            "delta_1": t["delta"][0],
+            "delta_2": t["delta"][1],
+            "sigma_mu": t["sigma_mu"],
+            "sigma_kappa": t["sigma_kappa"],
+            "lambda_int": t["lambda_int"],
+            "sigma_int": t["sigma_int"],
+        },
         "mu": pd.Series(w.mu[ids], index=managers),
         "theta": blocks.set_index(["manager", "block"]).theta,
         "kappa": kappa,
-        "h": pd.Series(h), "lambda": pd.Series(lam),
+        "h": pd.Series(h),
+        "lambda": pd.Series(lam),
     }

@@ -50,8 +50,13 @@ def tenure_effect(delta: np.ndarray, tenure: float) -> np.ndarray:
 def united_rows(m: pd.DataFrame, utd: int) -> pd.DataFrame:
     u = m[(m.home_team == utd) | (m.away_team == utd)]
     home = u.home_team == utd
-    return pd.DataFrame({"date": u.date, "manager": u.home_manager.where(home, u.away_manager),
-                         "tenure": u.home_tenure.where(home, u.away_tenure)})
+    return pd.DataFrame(
+        {
+            "date": u.date,
+            "manager": u.home_manager.where(home, u.away_manager),
+            "tenure": u.home_tenure.where(home, u.away_tenure),
+        }
+    )
 
 
 def manager_draws(cfg: dict[str, Any], m: pd.DataFrame, st: Strength, utd: int) -> dict[str, np.ndarray]:
@@ -61,14 +66,21 @@ def manager_draws(cfg: dict[str, Any], m: pd.DataFrame, st: Strength, utd: int) 
     cutoff = pd.Timestamp(cfg["features"]["data_cutoff"])
     rows = united_rows(m[m.date <= cutoff], utd)
     w = recency(rows.date, cutoff + pd.Timedelta(days=1), fc["half_life_days"])
-    terms = [state_effect(post, states, r.manager, block_of(r.date)) + tenure_effect(delta, r.tenure)
-             for r in rows.itertuples()]
+    terms = [
+        state_effect(post, states, r.manager, block_of(r.date)) + tenure_effect(delta, r.tenure)
+        for r in rows.itertuples()
+    ]
     stripped = np.average(np.column_stack(terms), axis=1, weights=w)
     now = block_of(pd.Timestamp(cfg["fit"]["now"]))
     theta_p = theta_now(post, states, cfg["fit"]["manager"], now)
     base = -stripped + delta[:, 0]
-    return {"stripped": stripped, "baseline": base, "pochettino": base + theta_p, "theta_p": theta_p,
-            "sigma": flat(post, "sigma")}
+    return {
+        "stripped": stripped,
+        "baseline": base,
+        "pochettino": base + theta_p,
+        "theta_p": theta_p,
+        "sigma": flat(post, "sigma"),
+    }
 
 
 def split_effect(eff: np.ndarray, st: Strength, u: int) -> tuple[np.ndarray, np.ndarray]:
@@ -79,8 +91,8 @@ def split_effect(eff: np.ndarray, st: Strength, u: int) -> tuple[np.ndarray, np.
     """
     c, h = st.coef[0], st.coef[1]
     k = len(st.teams) - 1
-    a = np.concatenate([[0.0], st.coef[2:2 + k]])
-    d = np.concatenate([[0.0], st.coef[2 + k:]])
+    a = np.concatenate([[0.0], st.coef[2 : 2 + k]])
+    d = np.concatenate([[0.0], st.coef[2 + k :]])
     mu_f = np.exp(c + h / 2 + a[u] - d.mean())
     mu_a = np.exp(c + h / 2 + a.mean() - d[u])
     ea = np.log1p(eff / (2 * mu_f))

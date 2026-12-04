@@ -44,8 +44,12 @@ def test_simulated_table_shape() -> None:
     assert m.w.between(10 / 90, 1).all()
     assert m.home_luck_n.max() <= 10
     # luck uses earlier matches only: every club's first match has no luck
-    first = pd.concat([m[["date", "home_team", "home_luck_n"]].set_axis(["d", "c", "n"], axis=1),
-                       m[["date", "away_team", "away_luck_n"]].set_axis(["d", "c", "n"], axis=1)])
+    first = pd.concat(
+        [
+            m[["date", "home_team", "home_luck_n"]].set_axis(["d", "c", "n"], axis=1),
+            m[["date", "away_team", "away_luck_n"]].set_axis(["d", "c", "n"], axis=1),
+        ]
+    )
     assert (first.sort_values("d").drop_duplicates("c").n == 0).all()
     assert set(truth["theta"].index.get_level_values(0)) >= set(m.home_manager)
     assert np.isclose(truth["kappa"].groupby(truth["kappa"].index.str[:2]).sum(), 0).all()

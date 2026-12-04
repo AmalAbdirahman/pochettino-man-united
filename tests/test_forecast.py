@@ -13,8 +13,9 @@ from pochettino_fit import season_sim as sim  # noqa: E402
 from pochettino_fit.strength_model import Strength, fit_strength  # noqa: E402
 
 
-def toy_league(n_teams: int = 6, rounds: int = 12,
-               seed: int = 0) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
+def toy_league(
+    n_teams: int = 6, rounds: int = 12, seed: int = 0
+) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
     rng = np.random.default_rng(seed)
     a = np.r_[0.0, rng.normal(0, 0.25, n_teams - 1)]
     d = np.r_[0.0, rng.normal(0, 0.25, n_teams - 1)]
@@ -23,9 +24,15 @@ def toy_league(n_teams: int = 6, rounds: int = 12,
         for h in range(n_teams):
             for w in range(n_teams):
                 if h != w:
-                    rows.append({"home_team": h, "away_team": w, "date": day,
-                                 "home_npxg": np.exp(0.2 + 0.15 + a[h] - d[w]) * rng.gamma(20, 1 / 20),
-                                 "away_npxg": np.exp(0.2 + a[w] - d[h]) * rng.gamma(20, 1 / 20)})
+                    rows.append(
+                        {
+                            "home_team": h,
+                            "away_team": w,
+                            "date": day,
+                            "home_npxg": np.exp(0.2 + 0.15 + a[h] - d[w]) * rng.gamma(20, 1 / 20),
+                            "away_npxg": np.exp(0.2 + a[w] - d[h]) * rng.gamma(20, 1 / 20),
+                        }
+                    )
             day += pd.Timedelta(days=1)
     return pd.DataFrame(rows), a, d
 
@@ -34,8 +41,8 @@ def test_strength_model_recovers_attack_and_defence() -> None:
     m, a, d = toy_league()
     st = fit_strength(m, pd.Timestamp("2026-01-01"), 1e6)
     k = len(st.teams) - 1
-    assert np.allclose(st.coef[2:2 + k], a[1:], atol=0.08)
-    assert np.allclose(st.coef[2 + k:], d[1:], atol=0.08)
+    assert np.allclose(st.coef[2 : 2 + k], a[1:], atol=0.08)
+    assert np.allclose(st.coef[2 + k :], d[1:], atol=0.08)
     assert st.coef[1] == pytest.approx(0.15, abs=0.05)
 
 
@@ -64,8 +71,16 @@ def test_goals_mean_matches_rate_without_shock() -> None:
 
 
 def test_goal_calibration_ratio() -> None:
-    m = pd.DataFrame({"home_goals": [2, 1], "away_goals": [0, 1], "home_pen_goals": [1, 0],
-                      "away_pen_goals": [0, np.nan], "home_npxg": [1.0, 1.0], "away_npxg": [0.5, 0.5]})
+    m = pd.DataFrame(
+        {
+            "home_goals": [2, 1],
+            "away_goals": [0, 1],
+            "home_pen_goals": [1, 0],
+            "away_pen_goals": [0, np.nan],
+            "home_npxg": [1.0, 1.0],
+            "away_npxg": [0.5, 0.5],
+        }
+    )
     k = sim.goal_calibration(m, np.ones(2), pen_rate=0.0)
     assert k == pytest.approx((1 + 1 + 0 + 1) / 3.0)
 
@@ -73,7 +88,7 @@ def test_goal_calibration_ratio() -> None:
 def test_split_effect_moves_npxg_by_half_each_way() -> None:
     from pochettino_fit.united_effects import split_effect
 
-    coef = np.array([0.1, 0.2, 0.3, -0.1, 0.2, 0.1])          # 3 teams: a2, a3, d2, d3
+    coef = np.array([0.1, 0.2, 0.3, -0.1, 0.2, 0.1])  # 3 teams: a2, a3, d2, d3
     st = Strength([0, 1, 2], coef, np.eye(6) * 1e-6, 0.0)
     a, d = np.r_[0, coef[2:4]], np.r_[0, coef[4:6]]
     u, eff = 1, np.array([0.3])
@@ -108,8 +123,17 @@ def test_scores_for_a_point_mass() -> None:
 def test_appointments_found_mid_season() -> None:
     dates = pd.date_range("2020-08-01", periods=20, freq="7D")
     mgr = ["Old"] * 10 + ["New"] * 10
-    m = pd.DataFrame({"league": "ENG", "season": "2020-21", "date": dates, "home_team": 1, "away_team": 2,
-                      "home_manager": mgr, "away_manager": "Other"})
+    m = pd.DataFrame(
+        {
+            "league": "ENG",
+            "season": "2020-21",
+            "date": dates,
+            "home_team": 1,
+            "away_team": 2,
+            "home_manager": mgr,
+            "away_manager": "Other",
+        }
+    )
     a = B.appointments(m, 6, 8)
     assert len(a) == 1 and a.iloc[0].cutoff == dates[10] and a.iloc[0].incoming == "New"
 

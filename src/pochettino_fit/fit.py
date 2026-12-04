@@ -23,8 +23,15 @@ VARIANTS = ["base", "no_usa", "drop_spurs", "drop_psg", "drop_chelsea"]
 def load_international(manager_names: set[str]) -> pd.DataFrame:
     intl = pd.read_csv(ROOT / "data" / "international_matches.csv", comment="#", parse_dates=["date"])
     intl = intl[intl.manager.isin(manager_names)]
-    return pd.DataFrame({"manager": intl.manager, "block": intl.date.map(block_of),
-                         "w": intl.weight, "r": intl.residual, "date": intl.date})
+    return pd.DataFrame(
+        {
+            "manager": intl.manager,
+            "block": intl.date.map(block_of),
+            "w": intl.weight,
+            "r": intl.residual,
+            "date": intl.date,
+        }
+    )
 
 
 def variant_data(variant: str, cfg: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -40,16 +47,24 @@ def variant_data(variant: str, cfg: dict[str, Any]) -> tuple[pd.DataFrame, pd.Da
     if variant.startswith("drop_"):
         club = fc["spells"][variant[5:]]
         his = ((m.home_manager == fc["manager"]) & (m.home_name == club)) | (
-            (m.away_manager == fc["manager"]) & (m.away_name == club))
+            (m.away_manager == fc["manager"]) & (m.away_name == club)
+        )
         m = m[~his]
     return m, intl
 
 
 def sample(d: ModelData, s: dict[str, Any], seed: int) -> Any:
     with build_model(d):
-        return pm.sample(draws=s["draws"], tune=s["tune"], chains=s["chains"], cores=s["cores"],
-                         target_accept=s["target_accept"], random_seed=seed,
-                         compile_kwargs={"mode": s["mode"]}, progressbar=False)
+        return pm.sample(
+            draws=s["draws"],
+            tune=s["tune"],
+            chains=s["chains"],
+            cores=s["cores"],
+            target_accept=s["target_accept"],
+            random_seed=seed,
+            compile_kwargs={"mode": s["mode"]},
+            progressbar=False,
+        )
 
 
 def run_variant(variant: str, cfg: dict[str, Any], seed: int = 20261118) -> None:
@@ -65,8 +80,10 @@ def run_variant(variant: str, cfg: dict[str, Any], seed: int = 20261118) -> None
     pd.DataFrame({"club": d.clubs}).to_parquet(out.with_suffix(".clubs.parquet"))
     d.cs_table.to_parquet(out.with_suffix(".cs.parquet"))
     pd.DataFrame({"ls": [f"{a} {b}" for a, b in d.ls_labels]}).to_parquet(out.with_suffix(".ls.parquet"))
-    print(f"{variant}: {len(d.y)} matches, {len(d.managers)} managers, {len(d.states)} states, "
-          f"{len(d.intl_r)} international rows, {idata.attrs['runtime_s']} s; dropped {d.dropped}")
+    print(
+        f"{variant}: {len(d.y)} matches, {len(d.managers)} managers, {len(d.states)} states, "
+        f"{len(d.intl_r)} international rows, {idata.attrs['runtime_s']} s; dropped {d.dropped}"
+    )
 
 
 def theta_now(post: Any, states: pd.DataFrame, manager: str, now_block: int) -> np.ndarray:
@@ -89,6 +106,7 @@ def main() -> None:
     cfg = load_config()
     if a.summarise:
         from pochettino_fit.summary import write_summary
+
         print(write_summary(cfg))
         return
     for v in VARIANTS if a.variant == "all" else [a.variant]:

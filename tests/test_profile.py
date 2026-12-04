@@ -37,8 +37,16 @@ def test_shares_sum_to_one_and_missing_is_zero() -> None:
 
 
 def test_season_rates_divide_by_club_matches() -> None:
-    shots = pd.DataFrame({"player_id": [1, 1, 2], "team": ["A", "A", "A"], "understat_id": [10, 11, 12],
-                          "season": ["2025-26"] * 3, "npxg": [0.3, 0.3, 0.6], "goal": [0, 1, 0]})
+    shots = pd.DataFrame(
+        {
+            "player_id": [1, 1, 2],
+            "team": ["A", "A", "A"],
+            "understat_id": [10, 11, 12],
+            "season": ["2025-26"] * 3,
+            "npxg": [0.3, 0.3, 0.6],
+            "goal": [0, 1, 0],
+        }
+    )
     r = F.season_rates(shots, "2025-26").set_index("player_id").rate
     assert r[1] == pytest.approx(0.6 / 3) and r[2] == pytest.approx(0.6 / 3)
 
@@ -62,8 +70,13 @@ def test_percentile_extremes() -> None:
 
 
 def test_publish_filter_drops_local_only_blocks() -> None:
-    full = {"finishing": {}, "profile": [{"source": "understat", "season": "x", "publishable": True},
-                                         {"source": "fotmob", "season": "y", "publishable": False}]}
+    full = {
+        "finishing": {},
+        "profile": [
+            {"source": "understat", "season": "x", "publishable": True},
+            {"source": "fotmob", "season": "y", "publishable": False},
+        ],
+    }
     out = P.publishable(full)
     assert [b["source"] for b in out["profile"]] == ["understat"]
     assert len(out["withheld"]) == 1 and len(full["profile"]) == 2

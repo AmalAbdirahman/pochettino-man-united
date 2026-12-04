@@ -28,7 +28,5 @@ def test_raw_data_not_tracked() -> None:
 
 
 def test_raw_data_is_gitignored() -> None:
-    out = subprocess.run(
-        ["git", "check-ignore", "-q", "data/raw/anything.csv"], cwd=ROOT, check=False
-    )
+    out = subprocess.run(["git", "check-ignore", "-q", "data/raw/anything.csv"], cwd=ROOT, check=False)
     assert out.returncode == 0

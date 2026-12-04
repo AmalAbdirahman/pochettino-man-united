@@ -11,19 +11,50 @@ from pochettino_fit import tracker as T
 
 
 def frozen() -> dict:
-    fx = [{"opponent": "Liverpool FC", "venue": "away", "npxg_diff_mean": -0.5,
-           "npxg_diff_interval": [-1.5, 0.5], "interval": 0.8, "baseline_npxg_diff_mean": -0.6,
-           "p_win_draw_loss": [0.2, 0.3, 0.5], "expected_points": 0.9, "points_draws": "3100"},
-          {"opponent": "Brighton & Hove Albion", "venue": "home", "npxg_diff_mean": 0.3,
-           "npxg_diff_interval": [-0.7, 1.3], "interval": 0.8, "baseline_npxg_diff_mean": 0.2,
-           "p_win_draw_loss": [0.5, 0.3, 0.2], "expected_points": 1.8, "points_draws": "3310"}]
-    return {"united_fixtures": fx, "united_now": {"played": 2},
-            "detectability": {"effect_mean": 0.1, "effect_sd_now": 0.15, "sigma": 1.2}}
+    fx = [
+        {
+            "opponent": "Liverpool FC",
+            "venue": "away",
+            "npxg_diff_mean": -0.5,
+            "npxg_diff_interval": [-1.5, 0.5],
+            "interval": 0.8,
+            "baseline_npxg_diff_mean": -0.6,
+            "p_win_draw_loss": [0.2, 0.3, 0.5],
+            "expected_points": 0.9,
+            "points_draws": "3100",
+        },
+        {
+            "opponent": "Brighton & Hove Albion",
+            "venue": "home",
+            "npxg_diff_mean": 0.3,
+            "npxg_diff_interval": [-0.7, 1.3],
+            "interval": 0.8,
+            "baseline_npxg_diff_mean": 0.2,
+            "p_win_draw_loss": [0.5, 0.3, 0.2],
+            "expected_points": 1.8,
+            "points_draws": "3310",
+        },
+    ]
+    return {
+        "united_fixtures": fx,
+        "united_now": {"played": 2},
+        "detectability": {"effect_mean": 0.1, "effect_sd_now": 0.15, "sigma": 1.2},
+    }
 
 
 def notes(rows: list[tuple]) -> pd.DataFrame:
-    cols = ["gameweek", "opponent", "venue", "goals_for", "goals_against", "points", "npxg_for",
-            "npxg_against", "shots_against", "big_chances_against"]
+    cols = [
+        "gameweek",
+        "opponent",
+        "venue",
+        "goals_for",
+        "goals_against",
+        "points",
+        "npxg_for",
+        "npxg_against",
+        "shots_against",
+        "big_chances_against",
+    ]
     return pd.DataFrame(rows, columns=cols)
 
 
@@ -44,8 +75,12 @@ def test_match_fixture_needs_venue_and_one_hit() -> None:
 
 
 def test_match_fixture_accepts_short_names_and_refuses_ambiguity() -> None:
-    names = [("Newcastle United", "away"), ("Manchester City", "home"), ("Manchester United", "home"),
-             ("Tottenham Hotspur", "away")]
+    names = [
+        ("Newcastle United", "away"),
+        ("Manchester City", "home"),
+        ("Manchester United", "home"),
+        ("Tottenham Hotspur", "away"),
+    ]
     fx = [{"opponent": o, "venue": v} for o, v in names]
     assert T.match_fixture(fx, "Newcastle", "away") == 0
     assert T.match_fixture(fx, "Tottenham", "away") == 3

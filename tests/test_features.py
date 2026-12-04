@@ -13,13 +13,15 @@ def shots_df(rows: list[tuple]) -> pd.DataFrame:
 
 
 def test_red_card_truncation_and_weights() -> None:
-    shots = shots_df([
-        (1, 10, 5, "home", 0.3, "OpenPlay", "Goal"),
-        (2, 10, 40, "away", 0.2, "OpenPlay", "SavedShot"),
-        (3, 10, 60, "home", 0.5, "OpenPlay", "MissedShots"),   # after red at 45 -> dropped
-        (4, 10, 70, "home", 0.76, "Penalty", "Goal"),          # penalty: never in npxG
-        (5, 11, 10, "away", 0.1, "OpenPlay", "MissedShots"),
-    ])
+    shots = shots_df(
+        [
+            (1, 10, 5, "home", 0.3, "OpenPlay", "Goal"),
+            (2, 10, 40, "away", 0.2, "OpenPlay", "SavedShot"),
+            (3, 10, 60, "home", 0.5, "OpenPlay", "MissedShots"),  # after red at 45 -> dropped
+            (4, 10, 70, "home", 0.76, "Penalty", "Goal"),  # penalty: never in npxG
+            (5, 11, 10, "away", 0.1, "OpenPlay", "MissedShots"),
+        ]
+    )
     red = pd.Series({10: 45.0})
     out = F.outcome(F.match_npxg(shots, red)).set_index("understat_id")
     assert out.loc[10, "home_npxg"] == pytest.approx(0.8)
@@ -38,12 +40,14 @@ def test_stoppage_time_red_keeps_full_weight() -> None:
 
 
 def test_game_state_counts_own_goals_for_the_other_side() -> None:
-    shots = shots_df([
-        (1, 1, 10, "away", 0.0, "OpenPlay", "OwnGoal"),  # away player scores own goal: home +1
-        (2, 1, 20, "home", 0.1, "OpenPlay", "MissedShots"),
-        (3, 1, 30, "away", 0.2, "OpenPlay", "Goal"),
-        (4, 1, 40, "home", 0.1, "OpenPlay", "MissedShots"),
-    ])
+    shots = shots_df(
+        [
+            (1, 1, 10, "away", 0.0, "OpenPlay", "OwnGoal"),  # away player scores own goal: home +1
+            (2, 1, 20, "home", 0.1, "OpenPlay", "MissedShots"),
+            (3, 1, 30, "away", 0.2, "OpenPlay", "Goal"),
+            (4, 1, 40, "home", 0.1, "OpenPlay", "MissedShots"),
+        ]
+    )
     s = F.add_game_state(shots).set_index("shot_id")
     assert s.loc[1, "score_diff_before"] == 0
     assert s.loc[2, "score_diff_before"] == 1
@@ -52,14 +56,20 @@ def test_game_state_counts_own_goals_for_the_other_side() -> None:
 
 def luck_matches(n: int) -> pd.DataFrame:
     """Team A plays n home matches; luck differs by match so leakage is visible."""
-    return pd.DataFrame({
-        "match_id": [f"m{i}" for i in range(n)],
-        "date": pd.date_range("2020-01-01", periods=n, freq="7D"),
-        "home_team": ["A"] * n, "away_team": [f"B{i}" for i in range(n)],
-        "home_goals": list(range(n)), "away_goals": [0] * n,
-        "home_pen_goals": [0] * n, "away_pen_goals": [0] * n,
-        "home_npxg": [1.0] * n, "away_npxg": [0.0] * n,
-    })
+    return pd.DataFrame(
+        {
+            "match_id": [f"m{i}" for i in range(n)],
+            "date": pd.date_range("2020-01-01", periods=n, freq="7D"),
+            "home_team": ["A"] * n,
+            "away_team": [f"B{i}" for i in range(n)],
+            "home_goals": list(range(n)),
+            "away_goals": [0] * n,
+            "home_pen_goals": [0] * n,
+            "away_pen_goals": [0] * n,
+            "home_npxg": [1.0] * n,
+            "away_npxg": [0.0] * n,
+        }
+    )
 
 
 def test_recent_luck_uses_only_earlier_matches() -> None:
@@ -87,12 +97,13 @@ def test_recent_luck_skips_missing_xg() -> None:
 
 
 def test_manager_spells_and_tenure() -> None:
-    games = pd.DataFrame({
-        "tm_id": [1, 1, 1, 1, 2],
-        "date": pd.to_datetime(["2012-08-01", "2013-01-01", "2014-06-01", "2017-01-01",
-                                "2015-01-01"]),
-        "manager": ["X", "X", "Yé", "Ye", "X"],
-    })
+    games = pd.DataFrame(
+        {
+            "tm_id": [1, 1, 1, 1, 2],
+            "date": pd.to_datetime(["2012-08-01", "2013-01-01", "2014-06-01", "2017-01-01", "2015-01-01"]),
+            "manager": ["X", "X", "Yé", "Ye", "X"],
+        }
+    )
     sp = F.manager_spells(games)
     assert len(sp) == 3  # accents ignored: "Yé" and "Ye" are one spell
     club1 = sp[sp.tm_id == 1].set_index("mkey")
@@ -103,13 +114,14 @@ def test_manager_spells_and_tenure() -> None:
 
 
 def test_squad_values_use_pre_season_club_and_window() -> None:
-    vals = pd.DataFrame({
-        "player_id": [1, 1, 2, 3, 4],
-        "date": pd.to_datetime(["2020-01-01", "2020-07-01", "2020-06-01", "2018-01-01",
-                                "2020-09-01"]),
-        "value_eur": [10.0, 20.0, 5.0, 99.0, 50.0],
-        "tm_id": [7, 8, 8, 8, 8],
-    })
+    vals = pd.DataFrame(
+        {
+            "player_id": [1, 1, 2, 3, 4],
+            "date": pd.to_datetime(["2020-01-01", "2020-07-01", "2020-06-01", "2018-01-01", "2020-09-01"]),
+            "value_eur": [10.0, 20.0, 5.0, 99.0, 50.0],
+            "tm_id": [7, 8, 8, 8, 8],
+        }
+    )
     out = F.squad_values(vals, ["2020-21"], "08-01", 365, min_players=1).set_index("tm_id")
     # player 1 moved to club 8 by July; player 3 too old; player 4 valued after the cut-off
     assert out.loc[8, "squad_value_eur"] == 25.0

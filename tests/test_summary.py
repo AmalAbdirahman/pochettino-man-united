@@ -13,12 +13,15 @@ from pochettino_fit.fit import theta_now  # noqa: E402
 
 def fake_post(gamma: float, mu: float, theta_last: float, tau: float = 0.1) -> xr.Dataset:
     n = (2, 500)
-    return xr.Dataset({
-        "mu": (("chain", "draw", "manager"), np.full((*n, 1), mu)),
-        "theta": (("chain", "draw", "state"), np.full((*n, 2), theta_last)),
-        "gamma": (("chain", "draw"), np.full(n, gamma)),
-        "tau": (("chain", "draw"), np.full(n, tau)),
-    }, coords={"manager": ["P"]})
+    return xr.Dataset(
+        {
+            "mu": (("chain", "draw", "manager"), np.full((*n, 1), mu)),
+            "theta": (("chain", "draw", "state"), np.full((*n, 2), theta_last)),
+            "gamma": (("chain", "draw"), np.full(n, gamma)),
+            "tau": (("chain", "draw"), np.full(n, tau)),
+        },
+        coords={"manager": ["P"]},
+    )
 
 
 STATES = pd.DataFrame({"manager": ["P", "P"], "block": [4040, 4046]})

@@ -396,3 +396,14 @@ and it favours the market: the model forecasts every remaining match from the da
 months ahead, from xG alone; closing odds are set just before each kick-off and know the latest results,
 injuries and line-ups. The same holds for the tracker, where the frozen forecast of 20 November meets closing
 odds. The back-test says the market is the stronger benchmark; it does not say the model is useless.
+
+**Dixon-Coles correction, tested and not kept** (`docs/data/dixon_coles.json`, run 2026-12-04;
+`python -m pochettino_fit.dixon_coles`). Dixon and Coles multiply the 0-0, 1-0, 0-1 and 1-1 cells of the
+independent Poisson score grid by 1 − λμρ, 1 + μρ, 1 + λρ and 1 − ρ. At each of the 482 back-test
+appointments, ρ was estimated by weighted maximum likelihood on the league's matches before the cut (median
+-0.057; 10% to 90% of appointments -0.147 to +0.024), and each remaining match's chances were computed
+exactly with and without it. On 9,743 matches the correction made the log score slightly worse:
+0.9907 against 0.9897 (difference +0.0010, 90% +0.0003 to +0.0018); Brier
++0.0005 (+0.0001 to +0.0010). Draws happened in 24.3% of these matches; plain Poisson gave
+them 23.4% on average and the correction 24.6%, so it overshoots. By the rule in section 8 (keep a
+component only if it helps) it is not used.

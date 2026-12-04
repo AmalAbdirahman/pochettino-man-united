@@ -233,6 +233,13 @@ market:
   max_goals: 12                       # Poisson truncation; chosen by hand (mass beyond 12 is negligible)
   half_life_days: 180                 # same recency weighting as the forecast's strength fit
 
+# Dixon-Coles low-score correction, tested on the back-test (post-freeze, FIX_PROMPT session 4)
+dixon_coles:
+  rho_bounds: [-0.2, 0.15]   # chosen by hand: keeps tau positive for the goal rates seen in the big five
+  max_goals: 12              # Poisson truncation, as market.max_goals
+  draws: 500                 # parameter draws per appointment for the exact chances; chosen by hand
+  seed: 20261204
+
 tracker:
   publication: derived_only        # or results_only. FotMob values are never published in either mode (docs/tracker_plan.md)
 

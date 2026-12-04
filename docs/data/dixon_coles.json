@@ -1,0 +1,33 @@
+{
+  "what": "Exact per-match win/draw/loss chances at past appointments, independent Poisson against the Dixon-Coles correction with rho estimated at each appointment. Differences are Dixon-Coles minus Poisson: negative means the correction helped.",
+  "cases": 482,
+  "matches": 9743,
+  "rho_mean": -0.058589311981800875,
+  "rho_quantiles_10_50_90": [
+    -0.146746362291139,
+    -0.05661809686000947,
+    0.023626870809056212
+  ],
+  "rho_at_bound_share": 0.0,
+  "poisson_log_score": 0.9896518859560633,
+  "dixon_coles_log_score": 0.9906926722213459,
+  "log_score_difference": 0.0010407862652825285,
+  "log_score_difference_interval": [
+    0.0003498910047407847,
+    0.0017891229765991795
+  ],
+  "poisson_brier": 0.5895398326969344,
+  "dixon_coles_brier": 0.5900775255040119,
+  "brier_difference": 0.0005376928070775201,
+  "brier_difference_interval": [
+    0.0001480611263216332,
+    0.0009549756846829173
+  ],
+  "observed_draw_rate": 0.2425331006876732,
+  "poisson_mean_draw_chance": 0.23393437004133835,
+  "dixon_coles_mean_draw_chance": 0.24564944930917992,
+  "interval_level": 0.9,
+  "rule": "keep only if the back-test log score improves (methods 8.3)",
+  "improves": false,
+  "decision": "not kept"
+}

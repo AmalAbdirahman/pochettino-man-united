@@ -139,3 +139,10 @@ What changed: new, post-freeze additions; nothing in the model or the frozen for
 
 Effect on the frozen forecast: none. `docs/forecasts/2026-11-20.json` is only read; the job's guard refuses to
 commit anything outside `docs/data/` and `README.md`.
+
+## 2026-12-04: Dixon-Coles correction tested, not kept (post-freeze)
+
+What changed: a test only. The Dixon-Coles low-score correction, with ρ estimated at each past appointment
+(median -0.057), made the back-test log score slightly worse (+0.0010, 90% +0.0003 to +0.0018, over 9,743 matches;
+`docs/data/dixon_coles.json`). It raised the average draw chance from 23.4% to 24.6% against 24.3%
+observed. By the keep-only-if-it-helps rule it is not used. Effect on the frozen forecast: none.

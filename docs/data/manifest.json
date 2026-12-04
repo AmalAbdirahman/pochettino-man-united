@@ -12,6 +12,6 @@
     "market": "data/market.json",
     "odds_backtest": "data/odds_backtest.json"
   },
-  "built_from_commit": "d33c6cd",
+  "built_from_commit": "81eadec",
   "uncommitted_changes": false
 }

@@ -16,7 +16,7 @@ Version 2 replaces the two-stage Elo design of version 1 with a single-stage pai
 | w_k | minutes played 11 v 11 / 90 (match cut at the first red card) |
 | y_k | (home npxG − away npxG) per 90 over the 11 v 11 minutes |
 
-Scope: league matches in the big five leagues, 2014-15 to now. No cups and no European matches, for every team and manager alike.
+Scope: league matches in the big five leagues, 2014-15 to the data cut-off (13 November 2026; Understat xG ends 18 April 2026). No cups and no European matches, for every team and manager alike.
 
 **Why one row per match.** With one row per team, each match appears twice with mirrored outcomes, so the errors are perfectly negatively correlated. That doubles the apparent sample and makes intervals about 1.4 times too narrow.
 
@@ -136,7 +136,7 @@ Shot-based metrics are computed in level or one-goal game states where shot timi
 
 ### 4b. The quantity that matters: predicted change
 
-- United's style now ≈ κ_U + θ_Carrick
+- United's style under Carrick ≈ κ_U + θ_Carrick (estimated from data to the cut-off; Understat metrics end 18 April 2026)
 - United's predicted style under Pochettino ≈ κ_U + θ_P
 - **Predicted change** Δ = θ_P − θ_Carrick (one value per style dimension)
 
@@ -283,7 +283,7 @@ Data to 2026-11-13; effects evaluated at 2026-11-18. Units: non-penalty xG diffe
 ### Pochettino
 
 - Long-run level mu: +0.00 (90% -0.10 to +0.10); P(above average) 52%; posterior mean above 61% of the 605 managers in the data.
-- Current effect theta (now): +0.03 (90% -0.34 to +0.40).
+- Effect theta at 2026-11-18: +0.03 (90% -0.34 to +0.40).
 
 | block | team | theta (mean) | 90% interval |
 |---|---|---|---|
@@ -311,7 +311,7 @@ Data to 2026-11-13; effects evaluated at 2026-11-18. Units: non-penalty xG diffe
 
 ### Spell contributions and the USA spell
 
-| fit | mu | theta now | divergences | max R-hat |
+| fit | mu | theta at 2026-11-18 | divergences | max R-hat |
 |---|---|---|---|---|
 | base | +0.00 (90% -0.10 to +0.10) | +0.03 (90% -0.34 to +0.40) | 78 | 1.037 |
 | no_usa | +0.00 (90% -0.10 to +0.10) | -0.01 (90% -0.42 to +0.43) | 84 | 1.015 |
@@ -321,7 +321,7 @@ Data to 2026-11-13; effects evaluated at 2026-11-18. Units: non-penalty xG diffe
 
 ### Carrick and United
 
-- Carrick mu: -0.01 (90% -0.13 to +0.10); current theta: -0.04 (90% -0.39 to +0.31).
+- Carrick mu: -0.01 (90% -0.13 to +0.10); theta at 2026-11-18: -0.04 (90% -0.39 to +0.31).
 - United club strength relative to league average: 2023-24 +0.32 (90% +0.18 to +0.45); 2024-25 +0.24 (90% +0.11 to +0.37); 2025-26 +0.21 (90% +0.07 to +0.34).
 
 ### Shared parameters

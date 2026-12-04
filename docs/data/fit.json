@@ -12,6 +12,25 @@
       "Michael Carrick": 29
     }
   },
+  "outgoing_periods": {
+    "understat": {
+      "matches": 10,
+      "seasons": [
+        "2021-22",
+        "2025-26"
+      ],
+      "last": "2026-04-13"
+    },
+    "fd": {
+      "matches": 29,
+      "seasons": [
+        "2021-22",
+        "2025-26",
+        "2026-27"
+      ],
+      "last": "2026-11-08"
+    }
+  },
   "sources": {
     "understat": "Understat archive, big five, 2014-15 to 2026-04-18",
     "fd": "football-data.co.uk, big five, 2014-15 to 2026-11-13"
@@ -19,6 +38,7 @@
   "metrics": {
     "shots_for": {
       "label": "Shots for per match",
+      "source": "fd",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 14.574281981137505,
@@ -70,6 +90,7 @@
     },
     "shots_against": {
       "label": "Shots against per match",
+      "source": "fd",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 12.350461895590517,
@@ -122,6 +143,7 @@
     },
     "corners_for": {
       "label": "Corners for per match",
+      "source": "fd",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 5.235407906298382,
@@ -173,6 +195,7 @@
     },
     "corners_against": {
       "label": "Corners against per match",
+      "source": "fd",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 4.983405517451962,
@@ -224,6 +247,7 @@
     },
     "npxg_per_shot_for": {
       "label": "npxG per shot for (level or one-goal states)",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 0.11210407224006122,
@@ -275,6 +299,7 @@
     },
     "npxg_per_shot_against": {
       "label": "npxG per shot against (level or one-goal states)",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 0.1136257811615406,
@@ -327,6 +352,7 @@
     },
     "setpiece_share_for": {
       "label": "Set-piece share of npxG for",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 0.20422942897221008,
@@ -378,6 +404,7 @@
     },
     "setpiece_npxg_against": {
       "label": "Set-piece npxG against per match",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 0.37015033714739465,
@@ -430,6 +457,7 @@
     },
     "npxg_against": {
       "label": "npxG against per match",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 1.3845406900314863,
@@ -482,6 +510,7 @@
     },
     "ppda": {
       "label": "PPDA (lower = more pressing)",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 11.603498836221668,
@@ -533,6 +562,7 @@
     },
     "deep_for": {
       "label": "Deep completions for per match",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 7.635095687902188,
@@ -584,6 +614,7 @@
     },
     "deep_against": {
       "label": "Deep completions against per match",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 6.577294139488771,
@@ -663,6 +694,7 @@
   "weakness_check": {
     "npxg_per_shot_against": {
       "label": "npxG per shot against (level or one-goal states)",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 0.1136257811615406,
@@ -715,6 +747,7 @@
     },
     "setpiece_npxg_against": {
       "label": "Set-piece npxG against per match",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 0.37015033714739465,
@@ -767,6 +800,7 @@
     },
     "npxg_against": {
       "label": "npxG against per match",
+      "source": "understat",
       "units_note": "natural units at United's club level, reference league-season",
       "united_now": {
         "mean": 1.3845406900314863,
@@ -826,9 +860,9 @@
   ],
   "plain_english": [
     "Predicted style change from Michael Carrick to Mauricio Pochettino: the distance D² between their estimated styles is 0.29, larger than 73% of 1046 real managerial changes in the data.",
-    "PPDA (lower = more pressing): 11.60 now, 9.03 predicted (change -2.57, 80% -4.09 to -1.06).",
-    "Deep completions against per match: 6.58 now, 5.64 predicted (change -0.94, 80% -1.78 to -0.12).",
-    "Deep completions for per match: 7.64 now, 8.42 predicted (change +0.79, 80% -0.18 to +1.73).",
+    "PPDA (lower = more pressing): 11.60 under Michael Carrick (model estimate from Understat data to 2026-04-13), 9.03 predicted (change -2.57, 80% -4.09 to -1.06).",
+    "Deep completions against per match: 6.58 under Michael Carrick (model estimate from Understat data to 2026-04-13), 5.64 predicted (change -0.94, 80% -1.78 to -0.12).",
+    "Deep completions for per match: 7.64 under Michael Carrick (model estimate from Understat data to 2026-04-13), 8.42 predicted (change +0.79, 80% -0.18 to +1.73).",
     "Weakness check, npxG per shot against (level or one-goal states): P(improves under him) = 0.48.",
     "Weakness check, Set-piece npxG against per match: P(improves under him) = 0.78.",
     "Weakness check, npxG against per match: P(improves under him) = 0.65.",

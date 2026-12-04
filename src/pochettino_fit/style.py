@@ -27,6 +27,7 @@ def out_dir(cfg: dict[str, Any]) -> Path:
 
 
 SOURCES = {"understat": "team_matches.parquet", "fd": "fd_team_matches.parquet"}
+SOURCE_NAMES = {"understat": "Understat", "fd": "football-data"}
 
 
 def load_rows(cfg: dict[str, Any]) -> dict[str, pd.DataFrame]:
@@ -74,7 +75,8 @@ def metric_summary(f: Any, m: StyleMetric, lv: float, min_n: int) -> dict[str, A
     now, new = natural(f, m, tc), natural(f, m, tp)
     sth, ska = f["sigma_theta"], f["sigma_kappa"]
     est = f["theta_mean"][f["n_matches"] >= min_n]
-    out = {"label": m.label, "units_note": "natural units at United's club level, reference league-season",
+    out = {"label": m.label, "source": m.source,
+           "units_note": "natural units at United's club level, reference league-season",
            "united_now": {"mean": float(now.mean()), "interval": interval(now, lv)},
            "united_under_pochettino": {"mean": float(new.mean()), "interval": interval(new, lv)},
            "change": {"mean": float((new - now).mean()), "interval": interval(new - now, lv)},
@@ -96,6 +98,16 @@ def correlation(t: dict[str, pd.DataFrame], names: list[str]) -> np.ndarray:
     cols = {n: raw_values(t[BY_NAME[n].source], BY_NAME[n])[0].set_axis(
         pd.MultiIndex.from_frame(t[BY_NAME[n].source][["match_id", "team"]])) for n in names}
     return pd.DataFrame(cols).replace([np.inf, -np.inf], np.nan).corr().to_numpy()
+
+
+def outgoing_periods(t: dict[str, pd.DataFrame], outgoing: str) -> dict[str, dict[str, Any]]:
+    """The data behind 'United under the outgoing manager', per source: matches, seasons, last date."""
+    out = {}
+    for src, rows in t.items():
+        r = rows[rows.manager == outgoing]
+        out[src] = {"matches": len(r), "seasons": sorted(r.season.unique().tolist()),
+                    "last": r.date.max().strftime("%Y-%m-%d")}
+    return out
 
 
 def real_changes(t: pd.DataFrame) -> pd.DataFrame:
@@ -145,7 +157,9 @@ def plain_english(res: dict[str, Any], cfg: dict[str, Any]) -> list[str]:
     big = sorted(mets.items(), key=lambda kv: -abs(kv[1]["delta_sd_units"]["mean"]))[:3]
     for _, s in big:
         c, lo, hi = s["change"], *s["change"]["interval"]
-        out.append(f"{s['label']}: {s['united_now']['mean']:.2f} now, "
+        per = res["outgoing_periods"][s["source"]]
+        out.append(f"{s['label']}: {s['united_now']['mean']:.2f} under {fc['outgoing']} (model estimate from "
+                   f"{SOURCE_NAMES[s['source']]} data to {per['last']}), "
                    f"{s['united_under_pochettino']['mean']:.2f} predicted "
                    f"(change {c['mean']:+.2f}, 80% {lo:+.2f} to {hi:+.2f}).")
     for n in cfg["style"]["weakness"]:
@@ -169,6 +183,7 @@ def summarise(cfg: dict[str, Any]) -> dict[str, Any]:
         "reference_league_season": sc["reference_league_season"],
         "matches_in_style_data": {src: {mg: int(c.get(mg, 0)) for mg in (fc["manager"], fc["outgoing"])}
                                   for src, c in counts.items()},
+        "outgoing_periods": outgoing_periods(t, fc["outgoing"]),
         "sources": {"understat": "Understat archive, big five, 2014-15 to 2026-04-18",
                     "fd": f"football-data.co.uk, big five, 2014-15 to {cfg['features']['data_cutoff']}"},
         "metrics": {m.name: metric_summary(fs[m.name], m, lv, sc["min_matches_percentile"]) for m in METRICS}}

@@ -170,14 +170,15 @@ def results_markdown(s: dict[str, Any]) -> str:
         "### Pochettino", "",
         f"- Long-run level mu: {fmt(p['mu'])}; P(above average) {p['mu']['p_positive']:.0%}; "
         f"posterior mean above {p['mu_rank_pct']:.0%} of the {b['n_managers']} managers in the data.",
-        f"- Current effect theta (now): {fmt(p['theta_now'])}.",
+        f"- Effect theta at {s['evaluated_at']}: {fmt(p['theta_now'])}.",
         "", "| block | team | theta (mean) | 90% interval |", "|---|---|---|---|",
     ]
     for r in p["by_block"]:
         lines.append(f"| {r['block'] // 2}-{'H1' if r['block'] % 2 == 0 else 'H2'} | {r['label']} | "
                      f"{r['mean']:+.2f} | {r['q05']:+.2f} to {r['q95']:+.2f} |")
     lines += ["", "### Spell contributions and the USA spell", "",
-              "| fit | mu | theta now | divergences | max R-hat |", "|---|---|---|---|---|"]
+              f"| fit | mu | theta at {s['evaluated_at']} | divergences | max R-hat |",
+              "|---|---|---|---|---|"]
     for k, r in v.items():
         if r is None:
             lines.append(f"| {k} | not run | | | |")
@@ -187,7 +188,8 @@ def results_markdown(s: dict[str, Any]) -> str:
                      f"{dg['max_rhat']:.3f} |")
     us = b["united_strength"]
     lines += ["", "### Carrick and United", "",
-              f"- Carrick mu: {fmt(b['carrick']['mu'])}; current theta: {fmt(b['carrick']['theta_now'])}.",
+              f"- Carrick mu: {fmt(b['carrick']['mu'])}; "
+              f"theta at {s['evaluated_at']}: {fmt(b['carrick']['theta_now'])}.",
               "- United club strength relative to league average: "
               + "; ".join(f"{r['season']} {fmt(r)}" for r in us[-3:]) + ".", "",
               "### Shared parameters", "",

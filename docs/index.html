@@ -139,9 +139,11 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
       <h3>Predicted style change: Pochettino minus Carrick</h3>
       <p class="note" id="fit-chart-note"></p>
       <div class="card"><div class="legend" id="legend-style"></div><div class="chart" id="chart-style"></div>
-        <details><summary>Table view: United now and predicted, in natural units</summary>
+        <details><summary>Table view: United under Carrick (model estimate) and under Pochettino, in natural units</summary>
           <div class="table-wrap"><table id="table-style"></table></div></details>
       </div>
+
+      <p class="note" id="fit-period-note"></p>
 
       <h3>Weakness check</h3>
       <p class="note">United's weak points this season are chance quality conceded and set pieces. Probability that each improves under him, with the predicted change.</p>
@@ -155,7 +157,7 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
         <details><summary>Table view</summary><div class="table-wrap"><table id="table-record"></table></div></details>
       </div>
       <h3>How much his estimate depends on each spell</h3>
-      <p class="note">His projected effect now, refitting the model without one spell at a time. If one spell drove the estimate, its row would move away from the full fit.</p>
+      <p class="note"><span id="variants-when"></span>, refitting the model without one spell at a time. If one spell drove the estimate, its row would move away from the full fit.</p>
       <div class="card"><div class="table-wrap"><table id="table-variants"></table></div></div>
       <p class="note" id="fit-caveat"></p>
     </section>
@@ -242,6 +244,8 @@ const fmt = (x, d = 1) => (x === null || x === undefined || Number.isNaN(x)) ? "
 const sgn = (x, d = 2) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
 const pct = (x) => Math.round(100 * x) + "%";
 const range = (a, d = 2, signed = false) => signed ? `${sgn(a[0], d)} to ${sgn(a[1], d)}` : `${fmt(a[0], d)} to ${fmt(a[1], d)}`;
+const SOURCE_NAMES = { understat: "Understat", fd: "football-data" };
+const periodText = (fit, src) => `${SOURCE_NAMES[src]} data to ${dateText(fit.outgoing_periods[src].last)}`;
 const dateText = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 function svgEl(tag, attrs = {}, parent) {
@@ -376,13 +380,15 @@ function drawStyle(fit) {
     hit(svg, { x: 0, y: top + i * rowH, width: w, height: rowH }, [
       `${sgn(r.d.mean)} sd (${pct(lv)}: ${range(r.d.interval, 2, true)})`,
       r.m.label,
-      `United now ${fmt(now, 2)} → ${fmt(nw, 2)} predicted (change ${sgn(ch.mean)}, ${pct(lv)} ${range(ch.interval, 2, true)})`,
+      `United under Carrick ${fmt(now, 2)} (model estimate, ${periodText(fit, r.m.source)}) → ${fmt(nw, 2)} predicted (change ${sgn(ch.mean)}, ${pct(lv)} ${range(ch.interval, 2, true)})`,
       `Probability it rises: ${pct(r.d.p_positive)}`]);
   });
   legend($("legend-style"), [[`Clear change (${pct(lv)} interval excludes zero)`, css("--accent"), "rect"], ["Could be no change", css("--neutral"), "rect"]]);
-  table($("table-style"), ["Metric", "United now", "Under Pochettino", `Change (${pct(lv)} interval)`, "Change in sd units"],
-    rows.map((r) => [r.m.label, fmt(r.m.united_now.mean, 2), fmt(r.m.united_under_pochettino.mean, 2),
-      `${sgn(r.m.change.mean)} (${range(r.m.change.interval, 2, true)})`, sgn(r.d.mean)]), [1, 2, 3, 4]);
+  table($("table-style"), ["Metric", "Under Carrick (estimate)", "Carrick's data", "Under Pochettino", `Change (${pct(lv)} interval)`, "Change in sd units"],
+    rows.map((r) => [r.m.label, fmt(r.m.united_now.mean, 2), periodText(fit, r.m.source), fmt(r.m.united_under_pochettino.mean, 2),
+      `${sgn(r.m.change.mean)} (${range(r.m.change.interval, 2, true)})`, sgn(r.d.mean)]), [1, 3, 4, 5]);
+  const op = fit.outgoing_periods;
+  $("fit-period-note").textContent = `"Under Carrick" is a model estimate (United's club level plus Carrick's estimated effect), not a measured average. Carrick's matches in the style data: ${op.understat.matches} in the Understat archive (${op.understat.seasons.join(" and ")}, last on ${dateText(op.understat.last)}) and ${op.fd.matches} in football-data (${op.fd.seasons.join(", ")}, last on ${dateText(op.fd.last)}). United's 2026-27 FotMob figures are withheld: they are not ours to publish.`;
 }
 
 // half-season block b: season starting in floor(b / 2); even = July-December, odd = January-June
@@ -428,13 +434,14 @@ function drawRecord(summary, lv) {
       sgn(b.mean), range([b.q25, b.q75], 2, true), range([b.q05, b.q95], 2, true)]), [2, 3, 4]);
   const names = { base: "All data", no_usa: "Without the USA", drop_spurs: "Without Spurs", drop_psg: "Without PSG", drop_chelsea: "Without Chelsea" };
   const vr = Object.entries(summary.variants);
-  table($("table-variants"), ["Fit", "Effect now (mean)", "90% interval", "Long-run level", "Max R-hat"],
+  table($("table-variants"), ["Fit", "Effect at appointment (mean)", "90% interval", "Long-run level", "Max R-hat"],
     vr.map(([k, v]) => v === null || v.reason
       ? [names[k] || k, "not fitted", v && v.reason ? v.reason : "", "", ""]
       : [names[k] || k, sgn(v.theta_now.mean), range([v.theta_now.q05, v.theta_now.q95], 2, true), sgn(v.mu.mean), fmt(v.diagnostics.max_rhat, 3)]),
     [1, 2, 3, 4]);
+  $("variants-when").textContent = `His effect projected to ${dateText(summary.evaluated_at)}`;
   const th = summary.base.pochettino.theta_now, mu = summary.base.pochettino.mu;
-  $("record-note").textContent = `Non-penalty xG difference per 90 that the model attributes to him, relative to an average manager at the same club, in each half-season he managed. His projected effect now: ${sgn(th.mean)} (90% ${range([th.q05, th.q95], 2, true)}); his long-run level: ${sgn(mu.mean)}.`;
+  $("record-note").textContent = `Non-penalty xG difference per 90 that the model attributes to him, relative to an average manager at the same club, in each half-season he managed. His effect projected to ${dateText(summary.evaluated_at)}: ${sgn(th.mean)} (90% ${range([th.q05, th.q95], 2, true)}); his long-run level: ${sgn(mu.mean)}.`;
 }
 
 function fitSection(fit, summary) {
@@ -610,7 +617,7 @@ function detectSection(fc) {
     `npxG per 90 · the rest of this season is ${rest} matches`);
   ledger(t, [
     ["Matches needed for an effect of 0.20", Math.round(mn["0.20"]).toLocaleString("en-GB"), "5% significance, 80% power"],
-    ["Uncertainty in his effect now", `±${fmt(d.effect_sd_now, 2)}`, "standard deviation, npxG per 90"],
+    ["Uncertainty in his effect at the freeze", `±${fmt(d.effect_sd_now, 2)}`, "standard deviation, npxG per 90"],
     ...Object.entries(sd).map(([n, v]) => [`After ${n} more matches${Number(n) === rest ? " (end of this season)" : ""}`, `±${fmt(v, 2)}`, ""])]);
   $("detect-note").textContent = d.note;
 }
@@ -640,7 +647,7 @@ function headline(fc, fit) {
     `Compared with an average new coach, Pochettino adds an estimated ${sgn(c.mean, 1)} points over the rest of the season (80% range ${range(c["80"], 0, true)})${zero ? ", which cannot be told apart from zero" : ""}.`,
     `The frozen forecast has United finishing on ${fmt(p.final_points.median, 0)} points (80% range ${range(p.final_points["80"], 0)}), with a median position of ${fmt(p.median_position, 0)}th.`,
     clear.length
-      ? `The clearest style change the model predicts is ${clear[0].label}: from ${fmt(clear[0].united_now.mean, 1)} now to ${fmt(clear[0].united_under_pochettino.mean, 1)} under him${clear.length > 1 ? `, the largest of ${clear.length} changes` : ", the only change"} whose ${pct(lv)} interval excludes zero.`
+      ? `The clearest style change the model predicts is ${clear[0].label}: from ${fmt(clear[0].united_now.mean, 1)} under Carrick (model estimate, ${periodText(fit, clear[0].source)}) to ${fmt(clear[0].united_under_pochettino.mean, 1)} under him${clear.length > 1 ? `, the largest of ${clear.length} changes` : ", the only change"} whose ${pct(lv)} interval excludes zero.`
       : `No predicted style change has a ${pct(lv)} interval that excludes zero.`,
     `Telling an effect of 0.10 npxG per 90 apart from zero would take about ${Math.round(d.matches_needed["0.10"]).toLocaleString("en-GB")} matches; the rest of this season is ${fc.united_now.remaining}.`,
   ];

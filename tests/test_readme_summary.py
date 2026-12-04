@@ -1,8 +1,14 @@
 """The README's static summary must match the JSON it quotes."""
 
 import json
+from datetime import date
 
 from pochettino_fit.config import ROOT
+
+
+def long_date(iso: str) -> str:
+    d = date.fromisoformat(iso)
+    return f"{d.day} {d:%B %Y}"
 
 
 def test_readme_summary_matches_json() -> None:
@@ -16,7 +22,9 @@ def test_readme_summary_matches_json() -> None:
         f"{c['mean']:+.1f} points", f"(80% range −{-int(c['80'][0])} to +{int(c['80'][1])})",
         f"on {int(p['final_points']['median'])} points (80% range {lo} to {hi})",
         f"median position of {int(p['median_position'])}th",
-        f"from {ppda['united_now']['mean']:.1f} now to {ppda['united_under_pochettino']['mean']:.1f}",
+        f"from {ppda['united_now']['mean']:.1f} under Carrick",
+        f"Understat data to {long_date(fit['outgoing_periods']['understat']['last'])})",
+        f"to {ppda['united_under_pochettino']['mean']:.1f} under him",
         f"about {round(fc['detectability']['matches_needed']['0.10'])} matches",
         f"rest of this season is {fc['united_now']['remaining']}.",
     ]

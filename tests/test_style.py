@@ -62,6 +62,19 @@ def test_metric_summary_in_natural_units() -> None:
     assert lg["united_now"]["mean"] == pytest.approx(np.exp(2.0), rel=0.01)
 
 
+def test_outgoing_period_names_seasons_and_last_date() -> None:
+    fd_dates = pd.to_datetime(["2025-08-01", "2025-08-08", "2025-08-01", "2025-08-08", "2026-11-08"])
+    t = {"understat": rows(), "fd": rows().assign(date=fd_dates)}
+    p = S.outgoing_periods(t, "C")
+    assert p["understat"] == {"matches": 1, "seasons": ["2025-26"], "last": "2025-08-15"}
+    assert p["fd"]["last"] == "2026-11-08"
+
+
+def test_metric_summary_names_its_source() -> None:
+    s = S.metric_summary(fake_fit(), SM.StyleMetric("x", "x", "x", source="fd"), 0.8, 76)
+    assert s["source"] == "fd"
+
+
 @pytest.mark.slow
 def test_style_model_recovers_manager_effects() -> None:
     rng = np.random.default_rng(5)

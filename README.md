@@ -16,9 +16,7 @@ in this order, using public data and a statistical model (not AI):
 The page reads every number from the JSON files in `docs/`. Nothing on it is typed by hand.
 
 **How this was built:** a statistical model (Bayesian regression and Poisson simulation), not AI. The code was
-written with an AI coding assistant (Claude Code); every number comes from running that code on public data. The
-original build plan is archived in [`docs/archive/PROMPTS.md`](docs/archive/PROMPTS.md); it describes the plan,
-not the current code.
+written with an AI coding assistant (Claude Code); every number comes from running that code on public data.
 
 ## In short
 

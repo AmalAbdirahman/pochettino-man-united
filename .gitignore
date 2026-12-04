@@ -18,3 +18,7 @@ dist/
 
 # IDE
 .idea/
+
+# Working notes kept off GitHub (local only)
+CLAUDE.md
+PROMPTS.md

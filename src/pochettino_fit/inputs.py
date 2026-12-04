@@ -140,7 +140,7 @@ KEY_PACKAGES = ["numpy", "pandas", "scipy", "statsmodels", "pymc", "pytensor", "
 
 
 def environment(freeze_time: str) -> dict[str, Any]:
-    """Python and key package versions of this environment, and whether any package changed after the freeze."""
+    """Python and key package versions here, and which packages changed after the freeze."""
     dists = list(importlib.metadata.distributions())
     cutoff = dt.datetime.fromisoformat(freeze_time).timestamp()
     later = sorted({d.metadata["Name"] for d in dists

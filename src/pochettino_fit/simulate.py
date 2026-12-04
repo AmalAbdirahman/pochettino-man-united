@@ -127,7 +127,7 @@ def play(w: World, home: str, away: str, date: pd.Timestamp, ctx: dict[str, Any]
         ten = tenure_of(start, date)
         luck, n = luck_of(w, club)
         logv = ctx["logv"][club]
-        strength = ctx["lam"] + w.kappa[club] + t["b_value"] * logv
+        strength = ctx["lam"] + w.kappa[club] + t["b_value"] * logv + ctx.get("xi", {}).get(club, 0.0)
         delta = t["delta"][ten - 1] if ten < 3 else 0.0
         mean += sign * (strength + w.theta(m, blk) + delta + t["beta"] * (0.0 if n == 0 else luck))
         row.update(
@@ -242,7 +242,7 @@ def simulate(size: dict[str, int], t: dict[str, Any], seed: int) -> tuple[pd.Dat
                 w.new_manager(),
                 pd.Timestamp("2014-07-01") - pd.Timedelta(days=int(w.rng.integers(0, 1500))),
             )
-    rows, h_truth, lam_truth = [], {}, {}
+    rows, h_truth, lam_truth, xi_truth = [], {}, {}, {}
     for s in range(size["seasons"]):
         h, lam, elo = season_params(w, size, s)
         for lg in range(size["leagues"]):
@@ -250,12 +250,18 @@ def simulate(size: dict[str, int], t: dict[str, Any], seed: int) -> tuple[pd.Dat
             h_truth[(f"L{lg}", season)], lam_truth[(f"L{lg}", season)] = h[lg], lam[lg]
             logv = {c: w.value_level[c] + w.rng.normal(0, 0.3) for c in actives[lg]}
             ctx = {"h": h[lg], "lam": lam[lg], "elo": elo[lg], "logv": logv, "table": {}}
+            sx = t.get("sigma_club_season", 0.0)
+            if sx > 0:  # club-season shocks (persistence test); no draws at 0, so old runs reproduce
+                x = w.rng.normal(0, sx, len(actives[lg]))
+                ctx["xi"] = dict(zip(actives[lg], x - x.mean(), strict=True))
+                xi_truth.update({(season, c): v for c, v in ctx["xi"].items()})
             rows += simulate_league_season(w, lg, s, actives[lg], ctx)
             actives[lg] = promote_relegate(w, actives[lg], ctx["table"], w.first_year + s + 1)
     m = pd.DataFrame(rows).sort_values(["date", "league"]).reset_index(drop=True)
     m["match_id"] = "s" + m.index.astype(str)
     intl = international(w, w.next_manager)
     truth = truth_tables(w, m, intl, h_truth, lam_truth)
+    truth["xi"] = xi_truth
     return m, intl, truth
 
 

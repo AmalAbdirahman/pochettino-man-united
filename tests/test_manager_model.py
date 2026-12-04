@@ -92,3 +92,40 @@ def test_tiny_recovery_runs_clean(tiny: tuple) -> None:
     assert int(idata.sample_stats["diverging"].values.sum()) < 10
     sig = idata.posterior["sigma"].values.ravel()
     assert np.quantile(sig, 0.01) < truth["scalars"]["sigma"] < np.quantile(sig, 0.99)
+
+
+def test_club_season_variant_adds_centred_xi_and_default_is_unchanged(tiny: tuple) -> None:
+    from pochettino_fit.manager_model import club_season_counts
+
+    m, intl, _ = tiny
+    d = prepare(m, intl)
+    base, variant = build_model(d), build_model(d, club_season=True)
+    assert "xi" not in base.named_vars and "sigma_xi" not in base.named_vars
+    assert {"xi", "sigma_xi", "xi_z"} <= set(variant.named_vars)
+    point = variant.initial_point()
+    xi = pm.draw(variant["xi"], random_seed=0)  # a prior draw: non-zero, and centred by construction
+    assert np.abs(xi).max() > 0
+    groups = d.cs_table.groupby(["league", "season"]).indices
+    assert all(abs(xi[ix].mean()) < 1e-9 for ix in groups.values())
+    assert np.isfinite(variant.compile_logp()(point))
+    c = club_season_counts(m)
+    assert 0 <= c["club_seasons_with_mid_season_change"] <= c["club_seasons"]
+    assert 0 <= c["managers_with_two_or_more_clubs"] <= c["managers"]
+
+
+def test_club_season_counts_on_a_toy_table() -> None:
+    from pochettino_fit.manager_model import club_season_counts
+
+    m = pd.DataFrame(
+        {
+            "season": ["2020-21"] * 3 + ["2021-22"],
+            "home_team": [1, 1, 2, 3],
+            "away_team": [2, 3, 1, 1],
+            "home_manager": ["A", "B", "C", "D"],
+            "away_manager": ["C", "D", "B", "C"],
+        }
+    )
+    c = club_season_counts(m)
+    assert c["club_seasons"] == 5
+    assert c["club_seasons_with_mid_season_change"] == 1  # club 1 in 2020-21: A then B
+    assert c["managers_with_two_or_more_clubs"] == 1  # C: club 2, then club 1 in 2021-22

@@ -53,3 +53,19 @@ def test_simulated_table_shape() -> None:
     assert (first.sort_values("d").drop_duplicates("c").n == 0).all()
     assert set(truth["theta"].index.get_level_values(0)) >= set(m.home_manager)
     assert np.isclose(truth["kappa"].groupby(truth["kappa"].index.str[:2]).sum(), 0).all()
+
+
+def test_club_season_shocks_off_by_default_and_centred_when_on() -> None:
+    from pochettino_fit.config import load_config
+    from pochettino_fit.simulate import simulate
+
+    cfg = load_config()["simulation"]
+    size, t = cfg["sizes"]["tiny"], cfg["truth"]
+    m0, _, tr0 = simulate(size, t, seed=4)
+    m1, _, _ = simulate(size, {**t, "sigma_club_season": 0.0}, seed=4)
+    pd.testing.assert_frame_equal(m0, m1)  # zero means no extra random draws
+    assert tr0["xi"] == {}
+    m2, _, tr2 = simulate(size, {**t, "sigma_club_season": 0.2}, seed=4)
+    xi = pd.Series(tr2["xi"])
+    assert len(xi) > 0 and abs(xi.groupby(level=0).mean()).max() < 1e-12
+    assert not m2.y.equals(m0.y)

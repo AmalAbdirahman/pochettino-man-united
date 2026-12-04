@@ -128,6 +128,13 @@ fit:
     chelsea: Chelsea FC
   sampling: {draws: 1000, tune: 1500, chains: 4, cores: 4, target_accept: 0.95, mode: NUMBA}
 
+# Manager persistence test (post-freeze, FIX_PROMPT session 5; docs/manager_persistence.md)
+persistence:
+  size: full                     # 5 leagues x 12 seasons, as the full recovery run
+  seed: 20261204
+  sigma_club_season: 0.15        # chosen by hand: comparable to the club effect sd in the simulator (0.20)
+  sampling: {draws: 1000, tune: 1500, chains: 4, cores: 4, target_accept: 0.95, mode: NUMBA}
+
 # United profile (prompt 4)
 profile:
   team_tm_id: 985

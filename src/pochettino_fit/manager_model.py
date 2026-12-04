@@ -8,6 +8,11 @@ The league offset lambda[l,s] is in S in methods.md but cancels exactly in y, be
 teams in a league match share it, so it is left out of the likelihood (see recovery notes).
 The Mundlak split keeps b_value from absorbing persistent club differences when kappa is
 shrunk; kappa alone is not separately identified from b_between, only club strength S is.
+
+Variant (post-freeze, docs/manager_persistence.md): build_model(d, club_season=True) adds a club-season
+effect xi[c,s] = sigma_xi * z[c,s], centred within each league-season, to S. It lets a club's good and bad
+seasons stay with the club instead of the manager in charge; it is told apart from the manager mainly where a
+club changed manager mid-season, or where the manager is seen at other clubs.
 """
 
 import os
@@ -191,7 +196,25 @@ def _ou_states(d: ModelData, tau: pt.TensorVariable, gamma: pt.TensorVariable) -
     return eta_mat[d.states.m_idx.to_numpy(), d.states.pos.to_numpy()]
 
 
-def build_model(d: ModelData) -> pm.Model:
+def club_season_counts(m: pd.DataFrame) -> dict[str, int]:
+    """How much data separates a club-season effect from the manager: mid-season changes and movers."""
+    long = pd.concat(
+        [
+            m[["season", "home_team", "home_manager"]].set_axis(["s", "c", "mgr"], axis=1),
+            m[["season", "away_team", "away_manager"]].set_axis(["s", "c", "mgr"], axis=1),
+        ]
+    ).dropna()
+    per_cs = long.groupby(["s", "c"]).mgr.nunique()
+    clubs_per_mgr = long.groupby("mgr").c.nunique()
+    return {
+        "club_seasons": int(len(per_cs)),
+        "club_seasons_with_mid_season_change": int((per_cs > 1).sum()),
+        "managers": int(len(clubs_per_mgr)),
+        "managers_with_two_or_more_clubs": int((clubs_per_mgr >= 2).sum()),
+    }
+
+
+def build_model(d: ModelData, club_season: bool = False) -> pm.Model:
     coords = {
         "manager": d.managers,
         "club": d.clubs,
@@ -219,10 +242,14 @@ def build_model(d: ModelData) -> pm.Model:
         if len(miss):
             logv = pt.set_subtensor(logv[miss], pm.Normal("logv_missing", d.logv_fill, 0.7))
         cm = d.logv_club_mean - d.logv_club_mean.mean()
-        strength = pm.Deterministic(
-            "strength",
-            kappa[d.cs_table.club_idx.to_numpy()] + b_between * cm + b_value * (logv - d.logv_club_mean),
-        )
+        base = kappa[d.cs_table.club_idx.to_numpy()] + b_between * cm + b_value * (logv - d.logv_club_mean)
+        if club_season:
+            g = pd.factorize(pd.MultiIndex.from_arrays([d.cs_table.league, d.cs_table.season]), sort=True)[0]
+            sigma_xi = pm.HalfNormal("sigma_xi", 0.2)
+            xi_raw = sigma_xi * pm.Normal("xi_z", 0, 1, shape=len(d.cs_table))
+            g_mean = pt.inc_subtensor(pt.zeros(int(g.max()) + 1)[g], xi_raw) / np.bincount(g)
+            base = base + pm.Deterministic("xi", xi_raw - g_mean[g])
+        strength = pm.Deterministic("strength", base)
         sigma_mu = pm.HalfNormal("sigma_mu", 0.3)
         mu = pm.Deterministic("mu", sigma_mu * pm.Normal("mu_z", 0, 1, dims="manager"), dims="manager")
         tau = pm.HalfNormal("tau", 0.2)

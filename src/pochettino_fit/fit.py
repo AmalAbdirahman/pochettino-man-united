@@ -1,6 +1,8 @@
 """Fit the manager model on real data (prompt 3).
 
-Run: python -m pochettino_fit.fit [--variant base|no_usa|drop_spurs|drop_psg|drop_chelsea|all]
+Run: python -m pochettino_fit.fit [--variant base|no_usa|drop_spurs|drop_psg|drop_chelsea|all|club_season]
+club_season (post-freeze, docs/manager_persistence.md) is the base data with a club-season effect added;
+it is not part of "all".
 Each variant writes data/processed/fit_<variant>.nc (local only). Then
 python -m pochettino_fit.fit --summarise writes docs/data/model_summary.json.
 """
@@ -18,6 +20,7 @@ from pochettino_fit.manager_model import ModelData, build_model, prepare
 from pochettino_fit.simulate import BLOCK_YEARS, block_of
 
 VARIANTS = ["base", "no_usa", "drop_spurs", "drop_psg", "drop_chelsea"]
+EXTRA = ["club_season"]  # model variants on the base data (not leave-one-out refits)
 
 
 def load_international(manager_names: set[str]) -> pd.DataFrame:
@@ -53,8 +56,8 @@ def variant_data(variant: str, cfg: dict[str, Any]) -> tuple[pd.DataFrame, pd.Da
     return m, intl
 
 
-def sample(d: ModelData, s: dict[str, Any], seed: int) -> Any:
-    with build_model(d):
+def sample(d: ModelData, s: dict[str, Any], seed: int, club_season: bool = False) -> Any:
+    with build_model(d, club_season=club_season):
         return pm.sample(
             draws=s["draws"],
             tune=s["tune"],
@@ -71,7 +74,7 @@ def run_variant(variant: str, cfg: dict[str, Any], seed: int = 20261118) -> None
     m, intl = variant_data(variant, cfg)
     d = prepare(m, intl)
     t0 = time.time()
-    idata = sample(d, cfg["fit"]["sampling"], seed)
+    idata = sample(d, cfg["fit"]["sampling"], seed, club_season=variant == "club_season")
     idata.attrs["runtime_s"] = round(time.time() - t0, 1)
     idata.attrs["variant"] = variant
     out = ROOT / cfg["paths"]["processed"] / f"fit_{variant}.nc"
@@ -100,7 +103,7 @@ def theta_now(post: Any, states: pd.DataFrame, manager: str, now_block: int) -> 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--variant", default="base", choices=VARIANTS + ["all"])
+    p.add_argument("--variant", default="base", choices=VARIANTS + EXTRA + ["all"])
     p.add_argument("--summarise", action="store_true")
     a = p.parse_args()
     cfg = load_config()

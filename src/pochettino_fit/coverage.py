@@ -44,6 +44,21 @@ def united_rows(m: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
     return u.groupby(["season", u.xg_source.fillna("none")]).size().rename("matches").reset_index()
 
 
+def window_xg_by_month(m: pd.DataFrame, league: str, start: str) -> pd.DataFrame:
+    """Matches per month in the forecast's strength window, by xG source. 'football_data_flat_penalty' rows
+    get football-data xG minus a flat penalty rate; 'no_xg' rows are dropped from the strength fit."""
+    w = m[(m.league == league) & (m.date >= pd.Timestamp(start))]
+    src = w.xg_source.fillna("none")
+    fd = (src == "none") & w.home_xg_fd.notna()
+    t = pd.DataFrame({"month": w.date.dt.strftime("%Y-%m"), "understat": src == "understat",
+                      "fotmob": src == "fotmob", "football_data_flat_penalty": fd,
+                      "no_xg": (src == "none") & ~fd})
+    g = t.groupby("month")
+    out = g.sum().astype(int)
+    out.insert(0, "matches", g.size())
+    return out.reset_index()
+
+
 def fd_vs_fotmob(m: pd.DataFrame, raw: Path) -> str:
     """United 2026-27: football-data xG vs FotMob xG (both include penalties)."""
     fm = S.load_fotmob_united(raw).sort_values("gameweek").reset_index(drop=True)

@@ -77,3 +77,39 @@ xG it really created. Over a season this averages out for most teams, but in 10 
 or three penalties is noticeably flattered. Penalty goals per match also stand in for penalty xG, which is
 roughly right on average (most penalties are scored) but not exact. This does not change the frozen numbers.
 A fix (per-match penalty counts) is planned in a later session.
+
+## 2026-12-04: xG calibration and sensitivity runs (post-freeze analysis)
+
+What changed: new, post-freeze analysis only. FPL team xG (Opta, via the vaastav/Fantasy-Premier-League
+archive; the data belongs to the Premier League, so only derived figures are published) was added for 2025-26
+and 2026-27, together with per-match penalty attempts for 2025-26 (Transfermarkt penalty goals plus FPL missed
+penalties). It is used for three things:
+
+1. **Calibration** (`docs/data/xg_calibration.json`, details in methods.md): on 289 matches of 2025-26, Opta xG
+   is about 7% lower than Understat's on average, with 0.91 times its spread. This measures the difference in
+   spread that the 2026-11-20 note above could only warn about.
+2. **Gap and penalties**: FPL covers the 90 late-2025-26 matches that have no Understat xG, and gives exact
+   penalty attempts for every 2025-26 match (Transfermarkt agrees with Understat's penalty goals on all 289
+   matches both cover). No source we have gives penalty goals for 2026-27, so those matches still use a flat
+   rate. The fixes the two earlier 2026-12-04 notes call "planned" are therefore done for 2025-26 and only
+   partly possible for 2026-27.
+3. **Sensitivity** (`docs/data/sensitivity_xg.json`, `python -m pochettino_fit.sensitivity`): the frozen
+   forecast's code, seed and squad re-run with different xG inputs. United's final points, median (80% range),
+   and his contribution, mean (80% range):
+
+| Inputs | Final points | His contribution |
+|---|---|---|
+| (a) Current inputs (reproduces the frozen forecast exactly) | 50 (39 to 61) | +0.55 (−5 to +6) |
+| (b) Opta values mapped onto Understat's scale, late-2025-26 gap filled, penalties per match where known | 52 (41 to 62) | +0.62 (−5 to +6) |
+| (c) 2026-27 matches only | 45 (32 to 58) | +0.55 (−4 to +6) |
+
+What it means: fixing the documented input weaknesses moves United's expected total by about 2 points, inside
+the frozen 80% range, and leaves his contribution where it was. Using only this season's matches lowers the
+median by 5 points and widens the range: every team's strength then rests on about ten matches of this
+season alone, so the run reflects this season's form and carries more uncertainty. His contribution is the same in all three, because it comes from the manager
+model, not from these inputs.
+
+Effect on the frozen forecast: none. `docs/forecasts/2026-11-20.json` is unchanged; run (a) reproduces it
+exactly or nothing is written. One code change touched the forecast's path: `strength_model.py` now imports the
+statsmodels GLM directly instead of `statsmodels.api` (same results; `spread` re-runs the frozen forecast
+exactly), because `statsmodels.api` loads a library that Windows Application Control blocks on the build machine.

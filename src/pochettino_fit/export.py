@@ -17,7 +17,15 @@ from typing import Any
 
 from pochettino_fit.config import ROOT, load_config
 
-PAGE_DATA = ["fit.json", "tracker.json", "backtest.json", "model_summary.json", "forecast_spread.json"]
+PAGE_DATA = [
+    "fit.json",
+    "tracker.json",
+    "backtest.json",
+    "model_summary.json",
+    "forecast_spread.json",
+    "sensitivity_xg.json",
+    "xg_calibration.json",
+]
 
 
 def manifest(forecasts: Path, data: Path) -> dict[str, Any]:

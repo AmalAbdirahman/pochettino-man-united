@@ -108,6 +108,8 @@ To install: `pip install -r requirements.lock` then `pip install --no-deps -e .`
 ## Data and terms
 
 See [docs/data_sources.md](docs/data_sources.md). In short: Understat (via an archive to April 2026),
+FPL expected goals via [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League)
+(post-freeze calibration only; data the Premier League's),
 transfermarkt-datasets (CC0), football-data.co.uk, Wikipedia (CC BY-SA 4.0) and FotMob. Raw
 data stays in `data/raw/` and is never committed. ClubElo is listed in the sources table but **not used**:
 no league rating enters the model. FotMob data is never republished. The page shows only
@@ -117,8 +119,10 @@ data, and there are no photos, crests, logos or broadcaster branding.
 ## Limits
 
 - Public data only, league matches only.
-- xG providers are mixed without calibration: Understat to 18 April 2026, FotMob-based xG for 2026-27,
-  no overlapping season (see [docs/deviations.md](docs/deviations.md)).
+- The frozen forecast mixes xG providers without calibration: Understat to 18 April 2026, Opta-based xG
+  (FotMob, football-data) for 2026-27. A post-freeze calibration against FPL's Opta xG and three sensitivity
+  re-runs (`docs/data/sensitivity_xg.json`, run 2026-12-04) move United's median by 2 points with calibrated
+  inputs and by 5 with 2026-27 data only (see [docs/deviations.md](docs/deviations.md)).
 - Comparing managers across leagues assumes an effect in xG difference means the same in every league.
 - The model cannot see staff, injuries, the dressing room or January transfers.
 - The style metrics have no possession, field tilt or big chances.

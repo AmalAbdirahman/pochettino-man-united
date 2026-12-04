@@ -189,6 +189,11 @@ xg_calibration:                 # FPL (Opta) xG against Understat xG (session 3,
   bootstrap_draws: 2000         # resampling whole matches (chosen by hand)
   seed: 20261204
 
+sensitivity:                    # xG sensitivity re-runs (session 3, post-freeze; docs/data/sensitivity_xg.json)
+  opta_penalty_xg: 0.79         # Opta/FotMob xG per penalty attempt (provider value, as PEN_XG in dataset.py)
+  map_season: 2025-26           # season used to map Opta npxG onto Understat's scale (both cover it)
+  only_2026_27_from: 2026-07-01 # strength window start for the 2026-27-only run
+
 # Back-test of the forecast machinery (prompt 6)
 backtest:
   seasons: [2015-16, 2016-17, 2017-18, 2018-19, 2019-20, 2020-21, 2021-22, 2022-23, 2023-24, 2024-25]

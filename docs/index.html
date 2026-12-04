@@ -183,6 +183,12 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
 
       <details class="card"><summary>Every remaining United fixture (frozen expectations)</summary>
         <div class="table-wrap"><table id="table-fixtures"></table></div></details>
+
+      <h3>How much do the xG inputs matter? <span class="note">(added after the freeze)</span></h3>
+      <p class="note" id="sens-note"></p>
+      <div class="card"><div class="table-wrap"><table id="table-sens"></table></div></div>
+      <p class="note" id="sens-cal"></p>
+      <p class="note">FPL data from the <a href="https://github.com/vaastav/Fantasy-Premier-League">vaastav/Fantasy-Premier-League</a> archive; the data belongs to the Premier League.</p>
     </section>
 
     <section id="tracker" aria-labelledby="tracker-h">
@@ -607,6 +613,17 @@ function trackerSection(tr, fc) {
   if (tr.note) body.append(el("p", tr.note, "note"));
 }
 
+// ---------- 2b. xG sensitivity (post-freeze) ----------
+function sensitivitySection(s, cal) {
+  const names = { a_current_inputs: "Current (frozen)", b_calibrated_gap_filled: "Calibrated, gaps filled",
+    c_2026_27_only: "2026-27 only" };
+  $("sens-note").textContent = `The frozen forecast stays as it is. These re-runs of the ${dateText(s.frozen_forecast)} forecast use its code, seed and squad with different xG inputs, to show how much the documented input weaknesses could move it. "Calibrated, gaps filled": Opta xG (FPL) fills the late-2025-26 matches with no Understat xG and replaces the 2026-27 inputs, all mapped onto Understat's scale, with penalties per match where known. "2026-27 only": the strength fit uses this season's matches alone. Figures from docs/data/sensitivity_xg.json.`;
+  table($("table-sens"), ["Inputs", "United final points (median)", "80% range", "His contribution (mean)", "80% range"],
+    Object.entries(s.variants).map(([k, v]) => [names[k] || k, fmt(v.final_points_median, 0), range(v.final_points_80, 0),
+      sgn(v.contribution_mean, 2), range(v.contribution_80, 0, true)]), [1, 2, 3, 4]);
+  $("sens-cal").textContent = `Calibration on ${cal.matches} Premier League matches of ${cal.season}: Opta (FPL) xG is about ${fmt(100 * (1 - cal.mean_fpl / cal.mean_understat), 0)}% lower than Understat's on average, with ${fmt(cal.sd_ratio_fpl_over_understat, 2)} times its spread. Penalties per match are known for ${s.penalties.matches_with_penalty_counts} matches; 2026-27 matches keep a flat penalty rate. Only derived figures are shown.`;
+}
+
 // ---------- 4. detectability ----------
 function detectSection(fc) {
   const d = fc.detectability, mn = d.matches_needed, sd = d.posterior_sd_after_n_matches;
@@ -664,11 +681,12 @@ function headline(fc, fit, tr) {
 }
 
 function render() {
-  const { fit, summary, fc, tr, bt, manifest, spread } = DATA;
+  const { fit, summary, fc, tr, bt, manifest, spread, sens, cal } = DATA;
   headline(fc, fit, tr);
   fitSection(fit, summary);
   forecastSection(fc, manifest.original_forecast);
   paradoxNote(fc, spread);
+  sensitivitySection(sens, cal);
   trackerSection(tr, fc);
   detectSection(fc);
   methodSection(bt, fit, fc, manifest);
@@ -679,8 +697,9 @@ function render() {
     const [fit, summary, fc, tr, bt] = await Promise.all([
       getJSON(manifest.data.fit), getJSON(manifest.data.model_summary), getJSON(manifest.original_forecast),
       getJSON(manifest.data.tracker), getJSON(manifest.data.backtest)]);
-    const spread = await getJSON(manifest.data.forecast_spread);
-    DATA = { fit, summary, fc, tr, bt, manifest, spread };
+    const [spread, sens, cal] = await Promise.all([getJSON(manifest.data.forecast_spread),
+      getJSON(manifest.data.sensitivity_xg), getJSON(manifest.data.xg_calibration)]);
+    DATA = { fit, summary, fc, tr, bt, manifest, spread, sens, cal };
     render();
     let tmr;
     window.addEventListener("resize", () => { clearTimeout(tmr); tmr = setTimeout(render, 150); });

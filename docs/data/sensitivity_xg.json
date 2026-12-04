@@ -1,0 +1,53 @@
+{
+  "frozen_forecast": "2026-11-20",
+  "variants": {
+    "a_current_inputs": {
+      "final_points_median": 50.0,
+      "final_points_80": [
+        39.0,
+        61.0
+      ],
+      "contribution_mean": 0.55375,
+      "contribution_80": [
+        -5.0,
+        6.0
+      ],
+      "reproduces_frozen": true
+    },
+    "b_calibrated_gap_filled": {
+      "final_points_median": 52.0,
+      "final_points_80": [
+        40.89999999999992,
+        62.0
+      ],
+      "contribution_mean": 0.61675,
+      "contribution_80": [
+        -5.0,
+        6.0
+      ]
+    },
+    "c_2026_27_only": {
+      "final_points_median": 45.0,
+      "final_points_80": [
+        32.0,
+        58.0
+      ],
+      "contribution_mean": 0.554,
+      "contribution_80": [
+        -4.0,
+        6.0
+      ]
+    }
+  },
+  "scale_map": {
+    "mean_opta": 1.3005363321799308,
+    "mean_understat": 1.445783833325373,
+    "sd_ratio": 0.8610079617768969
+  },
+  "penalties": {
+    "matches_with_penalty_counts": 379,
+    "fpl_matches_with_flat_penalty_rate_incl_united": 100,
+    "flat_opta_penalty_xg_per_team_match": 0.09588390501319262
+  },
+  "note": "Re-runs with the frozen forecast's code, seed and squad; the frozen file is unchanged. Derived figures only: no third-party xG values are published."
+}

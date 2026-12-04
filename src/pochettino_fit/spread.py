@@ -25,14 +25,17 @@ from pochettino_fit.united_effects import manager_draws
 CHECKED = ("united_now", "baseline", "pochettino", "contribution")
 
 
-def rerun(cfg: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], int]:
+def rerun(
+    cfg: dict[str, Any], inputs: tuple[pd.DataFrame, float, float] | None = None
+) -> tuple[dict[str, Any], dict[str, Any], int]:
     """Same steps and random-number order as forecast.run.
 
-    Returns the summary, the raw runs and United's index.
+    inputs: (matches, penalty goal rate, penalty xG rate) to use instead of forecast.league_matches, for
+    sensitivity runs. Returns the summary, the raw runs and United's index.
     """
     fc = cfg["forecast"]
     rng = np.random.default_rng(fc["seed"])
-    m, pen_rate, pen_xg = F.league_matches(cfg)
+    m, pen_rate, pen_xg = inputs if inputs is not None else F.league_matches(cfg)
     cutoff = pd.Timestamp(cfg["features"]["data_cutoff"])
     played = m[(m.season == fc["season"]) & (m.date <= cutoff)]
     teams = sorted(set(played.home_team) | set(played.away_team))

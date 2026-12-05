@@ -49,7 +49,7 @@ y_k = h_{l,s} + (S_{H,k} − S_{A,k}) + (θ_{m(H),b} − θ_{m(A),b}) + (δ_{τ(
 S_{c,k} = λ_{l,s} + κ_c + b_V · log V_{c,s−1}
 
 - **λ_{l,s}: league-season offset.** Both teams in a league match share it, so it cancels exactly in the outcome y (a within-league xG difference) and **is not estimated**. No league bridge is used: no ClubElo or other league rating enters the model (the ClubElo download failed and the column is empty). What remains league-specific is home advantage h(l, s).
-- **κ_c: club effect.** Structure, recruitment, facilities. Optional extension: let κ drift slowly, with the same process as the manager effect, since clubs change (United's structure since 2024). A club-season effect (independent each season) was tested after the freeze as a variant: it moves part of the manager's time-varying effect to the club but leaves the long-run manager spread small; see [manager_persistence.md](manager_persistence.md).
+- **κ_c: club effect.** Structure, recruitment, facilities. A slowly drifting κ (the same process as the manager effect, since clubs change) was planned as an optional extension and was not fitted. A club-season effect (independent each season, so it also allows drift) was tested after the freeze as a variant: it moves part of the manager's time-varying effect to the club but leaves the long-run manager spread small, and Pochettino's estimate barely moves; see [manager_persistence.md](manager_persistence.md). The stricter drift-only version was therefore not pursued ([deviations.md](deviations.md), 2026-12-05).
 - **log V_{c,s−1}: pre-season squad value** from the previous summer. Lagged, so a manager's own success raising player values does not leak in. The log reflects diminishing returns.
 
 **Why not team-level Elo.** ClubElo is a smoothed record of results.
@@ -265,7 +265,7 @@ The frozen forecast is never edited.
 
 1. Cross-league comparisons of managers rest on the assumption that an effect in xG difference means the same in every league (section 1b); no league rating anchors it.
 2. Little information: three club spells plus the USA; most of his forecast effect comes from the prior and older spells.
-3. Constant club effect, unless the drifting version is used.
+3. Constant club effect in the main model. The club-season variant relaxes it (any season-to-season change, drift included) and leaves Pochettino's estimate almost unchanged ([manager_persistence.md](manager_persistence.md)); a drift-only version was not fitted.
 4. Style fit is untested until the back-test says otherwise.
 5. Mixing xG providers without calibration: Understat to 18 April 2026, FotMob-based xG for 2026-27, no overlapping season (section 5a).
 

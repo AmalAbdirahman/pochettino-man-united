@@ -138,7 +138,8 @@ data, and there are no photos, crests, logos or broadcaster branding.
 - The club effect is fixed over twelve years in the main model. A post-freeze variant with club-season effects
   ([docs/manager_persistence.md](docs/manager_persistence.md), run 2026-12-04) finds them (sd 0.17); they take
   part of what the main model calls a manager's short-term effect, but the long-run spread between managers stays
-  small and Pochettino's estimate barely moves.
+  small and Pochettino's estimate barely moves. Because the variant lets a club change freely from season to
+  season, it also covers a club that drifts; a stricter drift-only version was not fitted.
 - The style metrics have no possession, field tilt or big chances.
 - Whether style fit predicts results has not been back-tested, so the fit section is descriptive only.
 - Closing odds forecast match results better than the model: in a back-test at 482 past appointments the

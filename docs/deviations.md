@@ -160,3 +160,15 @@ stated before the real fit, no second forecast is proposed. R-hat reaches 1.061 
 
 Effect on the frozen forecast: none. The default model, `fit_base.nc` and `docs/forecasts/2026-11-20.json` are
 unchanged; the simulator draws no extra random numbers unless the new shock size is set.
+
+## 2026-12-05: a drifting club effect is not fitted (wording only)
+
+What changed: wording in the README, `docs/methods.md` and `docs/manager_persistence.md` (and the script that
+writes it). They said a drifting club effect was untested, which made it read as an open gap. The club-season
+variant of 2026-12-04 lets each club's strength differ freely from season to season, so it already allows a
+club that improves or declines steadily; a random-walk club effect is a stricter form of that. Under the freer
+variant the long-run manager spread stays small and Pochettino's effect barely moves, so the drift-only version
+was judged unlikely to change anything and was not fitted. This is a judgement, not a result: no drift-only
+model was run.
+
+Effect on the frozen forecast: none. No model, data or published number changed.

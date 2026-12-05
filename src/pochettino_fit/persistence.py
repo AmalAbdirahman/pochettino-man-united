@@ -339,8 +339,11 @@ def reading(r: dict[str, Any]) -> list[str]:
         "less exact than their decimals suggest.",
         "- One seed per synthetic world. The club-season prior (HalfNormal(0.2)) and the synthetic shock "
         "size (0.15) were chosen by hand.",
-        "- The club-season effect is independent from season to season. A slowly drifting club effect, "
-        "the other way to relax a fixed kappa, is not tested here.",
+        "- The club-season effect is independent from season to season, so it can also follow a club that "
+        "improves or declines steadily, though it does not borrow strength from neighbouring seasons. A "
+        "drift-only (random-walk) club effect, a stricter form of the same idea, was not fitted: "
+        "Pochettino's estimate barely moves under the freer version, so it was judged unlikely to "
+        "change these conclusions (decision recorded 2026-12-05 in docs/deviations.md).",
     ]
 
 

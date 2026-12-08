@@ -1,6 +1,24 @@
 {
   "frozen_forecast": "2026-11-20.json",
   "frozen_on": "2026-11-20",
+  "effect_through_match": 3,
+  "effect": {
+    "matches": 3,
+    "mean": -0.16087045779087775,
+    "sd": 0.21100624102113338,
+    "80": [
+      -0.43128583631119255,
+      0.10954492072943703
+    ],
+    "p_positive": 0.22291164332195607,
+    "prior_mean": 0.03344429789985401,
+    "prior_sd": 0.22724885423499622,
+    "sigma": 0.9843877308025807,
+    "method": "normal update between refits (methods section 7)"
+  },
+  "inside_interval_share": 0.6666666666666666,
+  "publication": "derived_only",
+  "note": "FotMob xG and chance-quality values are kept local (not for republication). This file holds results, the frozen bands and our own model outputs only.",
   "matches": [
     {
       "gameweek": 11,
@@ -76,38 +94,48 @@
       ],
       "interval": 0.8,
       "inside_interval": true
+    },
+    {
+      "gameweek": 14,
+      "opponent": "Coventry City",
+      "venue": "home",
+      "goals_for": 3,
+      "goals_against": 1,
+      "points": 3,
+      "expected_points": 2.0365,
+      "p_win_draw_loss": [
+        0.61025,
+        0.20575,
+        0.184
+      ],
+      "forecast_npxg_diff_mean": 1.0292940783968265,
+      "frozen_expected_npxg_diff_interval": [
+        0.5136723928546426,
+        1.556569435185732
+      ],
+      "predictive_npxg_diff_interval": [
+        -0.3357703558241827,
+        2.3943585126178357
+      ],
+      "interval": 0.8,
+      "npxg_pending": true
     }
   ],
-  "effect_through_match": 3,
-  "effect": {
-    "matches": 3,
-    "mean": -0.16087045779087775,
-    "sd": 0.21100624102113338,
-    "80": [
-      -0.43128583631119255,
-      0.10954492072943703
-    ],
-    "p_positive": 0.22291164332195607,
-    "prior_mean": 0.03344429789985401,
-    "prior_sd": 0.22724885423499622,
-    "sigma": 0.9843877308025807,
-    "method": "normal update between refits (methods section 7)"
-  },
   "cumulative_points": {
-    "matches": 3,
-    "actual": 0,
-    "forecast_median": 4.0,
-    "forecast_mean": 4.158,
-    "pit": 0.034,
+    "matches": 4,
+    "actual": 3,
+    "forecast_median": 6.0,
+    "forecast_mean": 6.205,
+    "pit": 0.122,
     "50": [
-      3.0,
-      6.0
+      4.0,
+      8.0
     ],
     "80": [
-      1.0,
-      7.0
+      3.0,
+      10.0
     ],
-    "inside_80": false
+    "inside_80": true
   },
   "cumulative_by_match": [
     {
@@ -157,9 +185,22 @@
         7.0
       ],
       "inside_80": false
+    },
+    {
+      "matches": 4,
+      "actual": 3,
+      "forecast_median": 6.0,
+      "forecast_mean": 6.205,
+      "pit": 0.122,
+      "50": [
+        4.0,
+        8.0
+      ],
+      "80": [
+        3.0,
+        10.0
+      ],
+      "inside_80": true
     }
-  ],
-  "inside_interval_share": 0.6666666666666666,
-  "publication": "derived_only",
-  "note": "FotMob xG and chance-quality values are kept local (not for republication). This file holds results, the frozen bands and our own model outputs only."
+  ]
 }

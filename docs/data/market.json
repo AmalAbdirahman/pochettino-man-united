@@ -30,21 +30,21 @@
       }
     },
     "latest": {
-      "odds_before": "2026-12-04",
-      "odds_matches_used": 510,
-      "points_so_far": 8.0,
-      "remaining": 25,
-      "expected_points_remaining": 40.1383,
+      "odds_before": "2026-12-07",
+      "odds_matches_used": 520,
+      "points_so_far": 11.0,
+      "remaining": 24,
+      "expected_points_remaining": 37.6812,
       "final_points": {
-        "mean": 48.1383,
-        "median": 48.0,
+        "mean": 48.6812,
+        "median": 49.0,
         "50": [
           44.0,
-          52.0
+          53.0
         ],
         "80": [
-          40.0,
-          56.0
+          41.0,
+          57.0
         ]
       }
     }
@@ -76,6 +76,15 @@
       "goals_against": 2,
       "points": 0,
       "better_log_score": "market"
+    },
+    {
+      "date": "2026-12-05",
+      "opponent": "Coventry City",
+      "venue": "home",
+      "goals_for": 3,
+      "goals_against": 1,
+      "points": 3,
+      "better_log_score": "model"
     }
   ],
   "running": [
@@ -105,6 +114,15 @@
       "market_log_loss": 0.8839,
       "market_check_brier": 0.5114,
       "market_check_log_loss": 0.8736
+    },
+    {
+      "matches": 4,
+      "model_brier": 0.4904,
+      "model_log_loss": 0.8335,
+      "market_brier": 0.4523,
+      "market_log_loss": 0.7952,
+      "market_check_brier": 0.4421,
+      "market_check_log_loss": 0.7805
     }
   ],
   "note": "Derived from football-data.co.uk closing odds; no odds or per-match market probabilities are published. The market band covers match outcomes only (no rating uncertainty), so it is narrower than the frozen band, which also carries the model's parameter uncertainty."

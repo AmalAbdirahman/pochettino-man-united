@@ -119,23 +119,48 @@
       ],
       "interval": 0.8,
       "npxg_pending": true
+    },
+    {
+      "gameweek": 15,
+      "opponent": "Crystal Palace",
+      "venue": "away",
+      "goals_for": 1,
+      "goals_against": 2,
+      "points": 0,
+      "expected_points": 1.61025,
+      "p_win_draw_loss": [
+        0.469,
+        0.20325,
+        0.32775
+      ],
+      "forecast_npxg_diff_mean": 0.3272659154918051,
+      "frozen_expected_npxg_diff_interval": [
+        -0.23788158528749345,
+        0.8956619933312654
+      ],
+      "predictive_npxg_diff_interval": [
+        -1.055746235758626,
+        1.7102780667422364
+      ],
+      "interval": 0.8,
+      "npxg_pending": true
     }
   ],
   "cumulative_points": {
-    "matches": 4,
+    "matches": 5,
     "actual": 3,
-    "forecast_median": 6.0,
-    "forecast_mean": 6.205,
-    "pit": 0.122,
+    "forecast_median": 8.0,
+    "forecast_mean": 7.858,
+    "pit": 0.0635,
     "50": [
-      4.0,
-      8.0
-    ],
-    "80": [
-      3.0,
+      6.0,
       10.0
     ],
-    "inside_80": true
+    "80": [
+      4.0,
+      12.0
+    ],
+    "inside_80": false
   },
   "cumulative_by_match": [
     {
@@ -201,6 +226,22 @@
         10.0
       ],
       "inside_80": true
+    },
+    {
+      "matches": 5,
+      "actual": 3,
+      "forecast_median": 8.0,
+      "forecast_mean": 7.858,
+      "pit": 0.0635,
+      "50": [
+        6.0,
+        10.0
+      ],
+      "80": [
+        4.0,
+        12.0
+      ],
+      "inside_80": false
     }
   ]
 }

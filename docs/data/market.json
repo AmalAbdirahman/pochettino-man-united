@@ -30,21 +30,21 @@
       }
     },
     "latest": {
-      "odds_before": "2026-12-07",
-      "odds_matches_used": 520,
+      "odds_before": "2026-12-15",
+      "odds_matches_used": 530,
       "points_so_far": 11.0,
-      "remaining": 24,
-      "expected_points_remaining": 37.6812,
+      "remaining": 23,
+      "expected_points_remaining": 35.995,
       "final_points": {
-        "mean": 48.6812,
-        "median": 49.0,
+        "mean": 46.995,
+        "median": 47.0,
         "50": [
-          44.0,
-          53.0
+          43.0,
+          51.0
         ],
         "80": [
-          41.0,
-          57.0
+          39.0,
+          55.0
         ]
       }
     }
@@ -85,6 +85,15 @@
       "goals_against": 1,
       "points": 3,
       "better_log_score": "model"
+    },
+    {
+      "date": "2026-12-13",
+      "opponent": "Crystal Palace",
+      "venue": "away",
+      "goals_for": 1,
+      "goals_against": 2,
+      "points": 0,
+      "better_log_score": "model"
     }
   ],
   "running": [
@@ -123,6 +132,15 @@
       "market_log_loss": 0.7952,
       "market_check_brier": 0.4421,
       "market_check_log_loss": 0.7805
+    },
+    {
+      "matches": 5,
+      "model_brier": 0.535,
+      "model_log_loss": 0.8899,
+      "market_brier": 0.5074,
+      "market_log_loss": 0.8698,
+      "market_check_brier": 0.5002,
+      "market_check_log_loss": 0.8591
     }
   ],
   "note": "Derived from football-data.co.uk closing odds; no odds or per-match market probabilities are published. The market band covers match outcomes only (no rating uncertainty), so it is narrower than the frozen band, which also carries the model's parameter uncertainty."

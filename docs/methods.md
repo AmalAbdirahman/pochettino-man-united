@@ -246,6 +246,14 @@ The frozen forecast is never edited.
 - Chance quality conceded (npxG per shot against, big chances against, npxG against per match) is compared with United's 2026-27 matches before the appointment.
 - FotMob-derived values (actual npxG, the per-match effect observation, chance quality) stay in `data/processed/tracker_local.json`; `docs/data/tracker.json` holds results and our own model outputs only, in every mode. `tracker.publication: results_only` also drops our outputs computed from FotMob xG (see docs/tracker_plan.md).
 
+### 7b. Source change (v2, 2026-12-16, after the freeze)
+
+- United's npxG per match now comes from football-data.co.uk xG (`HxG`/`AxG`, penalties included) minus 0.79 per penalty attempt (`sources.united_npxg_from_fd`). On United's 13 matches in both sources, football-data xG matches FotMob's to within 0.02 on average, and the penalty step is FotMob's own 0.79, so the scale is unchanged; on the three tracked matches in both, the npxG difference agrees exactly.
+- Penalty attempts come from a hand file, `data/united_penalties_2026_27.csv`, with a source per row. A row is needed only for a checked match (zeros allowed). A match with no row gets the flat rate (0.121 attempts per team-match, 2025-26) on both sides, which cancels in the difference, and is marked "estimated". Never an assumed zero.
+- Why a flat default is acceptable, measured before the change on 2025-26 (`python -m pochettino_fit.penalty_check`, `docs/data/penalty_check.json`, 379 matches, Opta xG, exact penalty counts): 18.5% of team-matches have a penalty imbalance; the flat rate flips the 80% inside/outside call in 39 of 758 team-matches (5.1%); it moves the effect update by a median 0.03 and at most 0.13 over five matches (0.66 posterior sd), 0.06 over 19. So single checks can flip, which is why checked penalty counts are worth adding.
+- Red cards: football-data gives red cards (`HR`/`AR`) but no minute, so the 11 v 11 cut is impossible. Matches with a red card for either side keep their npxG check but are left out of the headline effect update; `effect_with_red_cards` includes them as a sensitivity line.
+- The FotMob notes are now optional: a local run logs the per-match gap in the npxG difference between the two sources (`fotmob_check`, local file only). The daily job runs the same tracker without them.
+
 ---
 
 ## 8. Validation

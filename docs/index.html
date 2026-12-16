@@ -592,6 +592,13 @@ function drawCumulative(tr, box) {
   text(svg, left + (w - left - right) / 2, top + plotH + 34, "League matches since the freeze", { "text-anchor": "middle", fill: css("--muted"), "font-size": 11 });
 }
 
+function npxgCheck(m) {
+  if (m.npxg_pending) return "Pending local update";
+  if (m.inside_interval === undefined) return "not published";
+  const notes = [m.npxg_basis === "estimated" ? "estimated: no penalty record" : "", m.red_card ? "red card" : ""].filter(Boolean);
+  return (m.inside_interval ? "Inside interval" : "Miss, outside interval") + (notes.length ? ` (${notes.join("; ")})` : "");
+}
+
 function trackerSection(tr, fc) {
   const body = $("tracker-body"); body.replaceChildren();
   const e = tr.effect || null;
@@ -608,7 +615,8 @@ function trackerSection(tr, fc) {
     `frozen 80% band ${range(c["80"], 0)} · ${c.inside_80 ? "inside the band" : "outside the band, a miss"}`);
   if (e) ledger(t, [
     ["Matches inside their npxG interval", pct(tr.inside_interval_share), `${pct(tr.matches[0].interval)} intervals, so expect about ${pct(tr.matches[0].interval)}`],
-    ["His effect, updated", sgn(e.mean), `80% ${range(e["80"], 2, true)}, ${sgn(e.prior_mean)} at the freeze${tr.effect_through_match !== undefined && tr.effect_through_match < tr.matches.length ? `; through match ${tr.effect_through_match}` : ""}`],
+    ["His effect, updated", sgn(e.mean), `80% ${range(e["80"], 2, true)}, ${sgn(e.prior_mean)} at the freeze; ${e.matches} ${e.matches === 1 ? "match" : "matches"}${e.red_card_matches_left_out ? `, ${e.red_card_matches_left_out} with a red card left out (the model compares 11 v 11)` : ""}`],
+    ...(tr.effect_with_red_cards && e.red_card_matches_left_out ? [["With red-card matches included", sgn(tr.effect_with_red_cards.mean), `80% ${range(tr.effect_with_red_cards["80"], 2, true)}; a sensitivity check, not the headline`]] : []),
     ["Chance his effect is positive", pct(e.p_positive), "after the matches so far"]]);
   else ledger(t, [["Expected points so far (frozen)", fmt(tr.matches.reduce((a, m) => a + m.expected_points, 0), 1), "sum over the matches played"]]);
   const card = el("div", undefined, "card"); body.append(card);
@@ -620,7 +628,7 @@ function trackerSection(tr, fc) {
   table(tbl, ["#", "Opponent", "Score", "Points", "Expected points", "Frozen npxG expectation", "npxG check"],
     tr.matches.map((m, i) => [String(i + 1), `${m.opponent} (${m.venue})`, `${m.goals_for}–${m.goals_against}`, String(m.points),
       fmt(m.expected_points, 2), sgn(m.forecast_npxg_diff_mean),
-      m.npxg_pending ? "Pending local update" : m.inside_interval === undefined ? "not published" : m.inside_interval ? "Inside interval" : "Miss, outside interval"]), [0, 3, 4, 5]);
+      npxgCheck(m)]), [0, 3, 4, 5]);
   if (tr.note) body.append(el("p", tr.note, "note"));
 }
 

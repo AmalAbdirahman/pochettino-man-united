@@ -172,3 +172,27 @@ was judged unlikely to change anything and was not fitted. This is a judgement, 
 model was run.
 
 Effect on the frozen forecast: none. No model, data or published number changed.
+
+## 2026-12-16: tracker npxG from football-data, red-card matches out of the headline effect (v2 session 1)
+
+What changed: the tracker no longer needs the FotMob notes. United's npxG per match is football-data.co.uk xG
+minus 0.79 per penalty attempt, with attempts from a committed hand file (`data/united_penalties_2026_27.csv`);
+a match with no row gets the flat penalty rate and is marked "estimated". The daily job now publishes the npxG
+check and the effect update instead of leaving them pending. Matches with a red card (football-data has no
+minute, so no 11 v 11 cut) are left out of the headline effect update; `effect_with_red_cards` keeps them.
+
+Why: the daily job could not see FotMob, so Coventry (home) and Crystal Palace (away) had no npxG check and the
+effect stopped at 3 of 5 matches; and the effect update used the Liverpool match (a United red card) at full
+weight although the model's unit is 11 v 11. The live FPL API was the planned penalty source, but it has no
+field for penalties scored, so a hand file replaced it. Before the change, the cost of a flat penalty rate was
+measured on 2025-26 only (`docs/data/penalty_check.json`): it flips 39 of 758 inside/outside calls (5.1%) and
+moves the effect by at most 0.13 over five matches.
+
+Numbers before and after (`docs/data/tracker.json`): npxG checks 3 of 5 before, 5 of 5 after (2 estimated:
+Coventry, Crystal Palace); inside the 80% interval 2 of 3 before, 4 of 5 after; his effect -0.16 (80% -0.43 to
++0.11, 3 matches, Liverpool included) before, +0.01 (80% -0.26 to +0.27, 4 matches, Liverpool left out) after;
+with the red-card match included, -0.12 over 5. Where FotMob and football-data both exist after the freeze
+(Liverpool, Brentford, Newcastle), the npxG difference agrees to 0.00.
+
+Effect on the frozen forecast: none. `docs/forecasts/2026-11-20.json`, its inputs and the code that produced it
+are unchanged; only the tracker's source and its effect update changed.

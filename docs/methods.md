@@ -369,15 +369,16 @@ The per-match scatter plot stays local, because it shows third-party values.
 Code: `market.py` (tracker benchmark and market-implied points) and `odds_backtest.py` (back-test). Odds come from
 the football-data.co.uk season files: market-average closing 1X2 odds (AvgC) for 2026-27, since Pinnacle left
 those files in July 2025, and Pinnacle closing odds (PSC) for the back-test seasons, the only closing odds in
-all of them (market-average closing, from 2019-20, as a check). The bookmaker margin is removed proportionally
-(each 1/odds divided by their sum; a choice made by hand); the power method (each 1/odds raised to the power
-that makes the three sum to one, which takes more off long shots) is reported beside it. No odds and no
-per-match market probabilities are published, only average scores and totals.
+all of them (market-average closing, from 2019-20, as a check). The bookmaker margin is removed by Shin's
+method since 2026-12-16 (proportional, a choice made by hand, before that); the method was chosen by data, see
+"Post-freeze: fair scoring" below. Proportional removal (each 1/odds divided by their sum) is reported beside
+it as a check. No odds and no per-match market probabilities are published, only average scores and totals.
 
 **Scores.** For each match, with p the forecast's chances of win, draw and loss and y the outcome: Brier score
 = sum over the three outcomes of (p − 1[outcome])², from 0 (perfect) to 2; log score = −log p(outcome). Lower is
-better for both. The tracker compares the frozen forecast's chances for each United match since the freeze with
-the market's, match by match and as running averages.
+better for both. Since 2026-12-16 also the ranked probability score (see "Post-freeze: fair scoring"). The
+tracker compares the frozen forecast's chances for each United match since the freeze with the market's, match by
+match and as running averages.
 
 **Market-implied points.** Each match's margin-free chances are turned into the two Poisson goal rates that
 reproduce them; a log-linear attack/defence model (log rate = c + home + attack − opponent's defence) is fitted
@@ -388,7 +389,7 @@ his arrival: United played no league match between his appointment and the freez
 market range covers match outcomes only, so it is narrower than the frozen range, which also carries the
 model's parameter uncertainty.
 
-**Back-test** (`docs/data/odds_backtest.json`, run 2026-12-04; `python -m pochettino_fit.odds_backtest`). Same
+**Back-test** (`docs/data/odds_backtest.json`, rerun 2026-12-16 with Shin's method; `python -m pochettino_fit.odds_backtest`). Same
 482 appointments, data cut and random draws as the points back-test (section 8, item 2). For every remaining
 league match of the club, the model's chances come from the same simulated goals (the forecast's own choice: no
 shock, no goal calibration); the market's from closing odds on the same match. Results, model against market,
@@ -396,8 +397,8 @@ with 90% intervals for the difference from resampling whole appointments:
 
 | Odds | Matches | Log score, model | Log score, market | Difference | Brier, model | Brier, market | Difference |
 |---|---|---|---|---|---|---|---|
-| Pinnacle closing | 9,742 (482 appointments) | 0.991 | 0.965 | +0.026 (+0.021 to +0.030) | 0.590 | 0.573 | +0.017 (+0.014 to +0.020) |
-| Market-average closing (2019-20 on) | 5,749 (286 appointments) | 0.996 | 0.970 | +0.027 (+0.021 to +0.033) | 0.594 | 0.576 | +0.018 (+0.014 to +0.022) |
+| Pinnacle closing | 9,742 (482 appointments) | 0.991 | 0.965 | +0.026 (+0.021 to +0.030) | 0.590 | 0.573 | +0.017 (+0.015 to +0.020) |
+| Market-average closing (2019-20 on) | 5,749 (286 appointments) | 0.996 | 0.969 | +0.027 (+0.021 to +0.033) | 0.594 | 0.576 | +0.018 (+0.014 to +0.022) |
 
 Closing odds are clearly more accurate than the model on these matches. The comparison is not like for like,
 and it favours the market: the model forecasts every remaining match from the day of the appointment, weeks or
@@ -415,3 +416,43 @@ exactly with and without it. On 9,743 matches the correction made the log score 
 +0.0005 (+0.0001 to +0.0010). Draws happened in 24.3% of these matches; plain Poisson gave
 them 23.4% on average and the correction 24.6%, so it overshoots. By the rule in section 8 (keep a
 component only if it helps) it is not used.
+
+## Post-freeze: fair scoring (added 2026-12-16)
+
+Code: `scoring.py` (`python -m pochettino_fit.scoring`, and `--choose-margin`). Output: `docs/data/scoring.json`
+and `docs/data/margin_choice.json`.
+
+**Three scores.** With p the chances of the three ordered outcomes (home win, draw, away win; or United's win,
+draw, loss) and o the outcome as a 0/1 vector: Brier = Σ (p − o)², from 0 to 2; log score = −log p(outcome);
+ranked probability score RPS = ½ Σ over the first two outcomes of (cumulative p − cumulative o)², from 0 to 1.
+Only RPS sees the order of the outcomes: a home-win forecast loses less to a draw than to an away win. Lower is
+better for all three.
+
+**Choice of margin method.** Proportional, power and Shin's method (a share z of insider money, solved per
+match; p_i = (√(z² + 4(1 − z) q_i²/S) − z) / (2(1 − z)), with q_i = 1/odds and S = Σ q_i) were scored on
+market-average closing odds in the big five leagues, 2019-20 to 2025-26: every season before 2026-27 whose files
+carry those odds. No 2026-27 match was used. The rule, set before the run: the lowest mean log score wins. One
+match whose average odds summed to less than one (a data error) was left out, so 12,458 matches remain. Mean log
+score: Shin 0.97024, power 0.97024, proportional 0.97057. Shin wins the rule, but it ties with power (Shin's
+advantage is 0.0000005; 90% paired bootstrap interval for power minus Shin −0.00014 to +0.00015). Proportional
+is worse by 0.00033 (0.00003 to 0.00061). By league the ranking is not stable: in the Premier League alone,
+proportional was best (0.96388, against 0.96393 for Shin). As a check, on Pinnacle closing odds 2014-15 to
+2024-25 (19,835 matches), power and Shin tie again (0.96385) and proportional is worse (0.96397). The gains are
+tiny next to the gap between model and market (0.026).
+
+**Two contests, labelled.** "Frozen model vs market with later information": the forecast frozen on 2026-11-20
+against closing odds, which know injuries, line-ups and form the model never saw. This is not a fair contest,
+and it is kept as published. Model minus market gets a 90% paired bootstrap interval over matches, which is wide
+while there are few matches. "Live model refitted weekly vs closing odds" is the fair contest. It is pending
+until the live season simulation exists (v2 session 3).
+
+**Style metrics cleared by chance.** `fit.json` now carries `chance_baseline`: of 12 predicted style changes, 2
+have an 80% interval that excludes zero, and about 12 × 0.2 = 2.4 would do so by chance even if nothing changed.
+The metrics are correlated, so the count expected by chance is more spread out than that average suggests. No
+refit; the intervals are unchanged.
+
+**Back-test calibration.** `backtest.json` already holds the PIT histogram of final points at the 482
+appointments (randomised PIT for a discrete forecast). The page now shows it for the chosen model, with the
+coverage gap: the 80% bands held the outcome in 76% of appointments, so they are somewhat too narrow. Both tails
+are heavier than they should be.
+

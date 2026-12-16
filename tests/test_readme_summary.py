@@ -17,7 +17,7 @@ def test_readme_summary_matches_json() -> None:
     fit = json.loads((ROOT / "docs/data/fit.json").read_text(encoding="utf-8"))
     c, p = fc["contribution"]["points"], fc["pochettino"]
     lo, hi = (int(v) for v in p["final_points"]["80"])
-    ppda = fit["metrics"]["ppda"]
+    ppda, cb = fit["metrics"]["ppda"], fit["chance_baseline"]
     expected = [
         f"{c['mean']:+.1f} points",
         f"(80% range −{-int(c['80'][0])} to +{int(c['80'][1])})",
@@ -26,6 +26,7 @@ def test_readme_summary_matches_json() -> None:
         f"from {ppda['united_now']['mean']:.1f} under Carrick",
         f"Understat data to {long_date(fit['outgoing_periods']['understat']['last'])})",
         f"to {ppda['united_under_pochettino']['mean']:.1f} under him",
+        f"(about {cb['expected_by_chance']:.1f} of {cb['metrics']} would by chance alone)",
         f"about {round(fc['detectability']['matches_needed']['0.10'])} matches",
         f"rest of this season is {fc['united_now']['remaining']}.",
     ]

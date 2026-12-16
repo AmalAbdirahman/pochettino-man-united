@@ -20,7 +20,7 @@ written with an AI coding assistant (Claude Code); every number comes from runni
 
 ## In short
 
-Static copy of the page's generated summary, copied on 2026-12-04 from the frozen forecast
+Static copy of the page's generated summary, copied on 2026-12-04 (style line's chance count added 2026-12-16) from the frozen forecast
 `docs/forecasts/2026-11-20.json` (points, position, detectability; frozen 2026-11-20) and the style fit
 `docs/data/fit.json` (style change; first committed 2026-11-20). The page builds these sentences from those files; if
 they ever disagree, the files win. `tests/test_readme_summary.py` checks every figure here against them.
@@ -36,7 +36,7 @@ they ever disagree, the files win. `tests/test_readme_summary.py` checks every f
 - The frozen forecast has United finishing on 50 points (80% range 39 to 61), with a median position of 11th.
 - The clearest style change the model predicts is PPDA (lower = more pressing): from 11.6 under Carrick
   (model estimate, Understat data to 13 April 2026) to 9.0 under him, the largest of 2 changes whose 80%
-  interval excludes zero. United's 2026-27 FotMob figures are withheld: they are not ours to publish.
+  interval excludes zero (about 2.4 of 12 would by chance alone). United's 2026-27 FotMob figures are withheld: they are not ours to publish.
 - Telling an effect of 0.10 npxG per 90 apart from zero would take about 760 matches; the rest of this season
   is 28.
 
@@ -53,7 +53,8 @@ resources, not results or reputation (Ian Graham, *How to Win the Premier League
    `docs/forecasts/` is never edited. A later version would get a new date, and the original stays visible.
 3. **The tracker:** cumulative points against the frozen 50% and 80% bands, each match against its frozen
    expectation (misses are labelled as misses), an updated estimate of his effect, and the frozen forecast
-   scored against the betting market's closing odds, match by match (added after the freeze).
+   scored against the betting market's closing odds with Brier, log and ranked probability scores (added after
+  the freeze, and labelled "frozen model vs market with later information": not a fair contest).
 4. **How much the data can tell us:** how many matches it would take to tell his effect from zero.
    This season will mostly show noise, and the page says so.
 5. **Method, limits and data:** a summary, the back-test, the limits and attribution.
@@ -83,6 +84,7 @@ python -m pochettino_fit.forecast         # preview only; --freeze refuses to ov
 python -m pochettino_fit.spread           # re-runs the frozen forecast in memory -> docs/data/forecast_spread.json
 python -m pochettino_fit.tracker          # after each new match -> docs/data/tracker.json (see docs/tracker_plan.md)
 python -m pochettino_fit.market --fetch   # closing-odds benchmark -> docs/data/market.json (odds stay local)
+python -m pochettino_fit.scoring          # Brier, log and RPS scores -> docs/data/scoring.json
 python -m pochettino_fit.odds_backtest    # model against closing odds at past appointments (about 5 minutes)
 python -m pochettino_fit.export           # manifest only; every step above that writes docs/data refreshes it
 python -m pochettino_fit.inputs           # data/INPUTS.json: fingerprints of every input the frozen forecast used
@@ -144,7 +146,8 @@ data, and there are no photos, crests, logos or broadcaster branding.
 - The style metrics have no possession, field tilt or big chances.
 - Whether style fit predicts results has not been back-tested, so the fit section is descriptive only.
 - Closing odds forecast match results better than the model: in a back-test at 482 past appointments the
-  market's log score was 0.026 lower (`docs/data/odds_backtest.json`, run 2026-12-04). The model forecasts
+  market's log score was 0.026 lower (`docs/data/odds_backtest.json`, rerun 2026-12-16 with the margin
+  removed by Shin's method, chosen on pre-2026-27 seasons). The model forecasts
   from the appointment date; the odds close just before each kick-off.
 
 ## Roadmap (not done yet)

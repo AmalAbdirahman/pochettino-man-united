@@ -196,3 +196,28 @@ with the red-card match included, -0.12 over 5. Where FotMob and football-data b
 
 Effect on the frozen forecast: none. `docs/forecasts/2026-11-20.json`, its inputs and the code that produced it
 are unchanged; only the tracker's source and its effect update changed.
+
+## 2026-12-16: margin removed by Shin's method, chosen on pre-2026-27 seasons; RPS added (v2 session 2)
+
+What changed: the bookmaker margin is now removed by Shin's method instead of proportionally. The method was
+chosen by the lowest mean log score of de-margined market-average closing odds over the big five leagues, 2019-20
+to 2025-26 (12,458 matches, none from 2026-27). The choice and scores are in `config.yaml` and
+`docs/data/margin_choice.json`. The proportional method is now the check beside it (it used to be power). New
+`scoring.py` adds the ranked probability score and publishes `docs/data/scoring.json`. The tracker comparison is
+labelled "frozen model vs market with later information", and the fair contest (live model vs closing odds) is
+marked pending. `fit.json` gains a chance baseline (2.4 of 12 style metrics would clear an 80% interval by
+chance; 2 did). The page shows the back-test's PIT histogram and coverage gap.
+
+Why: proportional was a choice made by hand, and the plan requires a choice made by data on seasons before the
+live one. The result is close: Shin and power tie (gap 0.0000005, 90% interval −0.00014 to +0.00015).
+Proportional is worse by 0.00033 (0.00003 to 0.00061), and it was best in the Premier League alone.
+
+Numbers before and after: market log score over the 5 tracked matches 0.870 to 0.862 (Brier 0.507 to 0.502). The
+frozen forecast is unchanged (0.890) and behind the market on all three scores. Market-implied final points:
+median unchanged (53 at the freeze, 47 latest); the 80% range at the freeze moves from 44-61 to 44-62.
+Back-test on Pinnacle closing odds (`odds_backtest.json`): market log score 0.9650 to 0.9649, model minus market
++0.0258 to +0.0259 (90% +0.021 to +0.030 in both).
+
+Effect on the frozen forecast: none. `docs/forecasts/2026-11-20.json`, its inputs and the code that produced it
+are unchanged. Only the market benchmark and the page text changed; the style fit was not refitted.
+

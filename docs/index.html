@@ -204,6 +204,7 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
       <p class="note" id="market-track-note"></p>
       <div class="card"><div class="table-wrap"><table id="table-market-track"></table></div>
         <div class="table-wrap"><table id="table-market-scores"></table></div></div>
+      <p class="note" id="fair-contest-note"></p>
       <p class="note" id="odds-backtest-note"></p>
     </section>
 
@@ -225,6 +226,9 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
         <li id="backtest-line"></li>
         <li>Style: the same club-plus-manager structure, one metric at a time, comparing his estimated habits with Carrick's.</li>
       </ul>
+      <p class="note" id="pit-note"></p>
+      <div class="card"><div class="chart" id="chart-pit"></div>
+        <details><summary>Table view</summary><div class="table-wrap"><table id="table-pit"></table></div></details></div>
       <p class="note">Full maths: <a href="https://github.com/AmalAbdirahman/pochettino-man-united/blob/main/docs/methods.md">methods.md</a>. Code and data: <a href="https://github.com/AmalAbdirahman/pochettino-man-united">the repository</a>.</p>
 
       <h3>Limits</h3>
@@ -464,7 +468,7 @@ function drawRecord(summary, lv) {
 function fitSection(fit, summary) {
   const pe = fit.plain_english;
   $("fit-lede").textContent = pe[0];
-  $("fit-chart-note").textContent = `Each row is one style metric. The dot is the predicted change for United (his estimated effect minus Carrick's), in standard deviations of a team-match value; the line is the ${pct(fit.interval)} interval. Hover, tap or tab to a row for the values in natural units.`;
+  $("fit-chart-note").textContent = `Each row is one style metric. The dot is the predicted change for United (his estimated effect minus Carrick's), in standard deviations of a team-match value; the line is the ${pct(fit.interval)} interval. Hover, tap or tab to a row for the values in natural units. ${fit.chance_baseline.note}`;
   drawStyle(fit);
   const wk = $("weakness"); wk.replaceChildren();
   ledger(wk, Object.values(fit.weakness_check).map((m) => [
@@ -634,25 +638,32 @@ function trackerSection(tr, fc) {
 
 // ---------- market benchmark (post-freeze) ----------
 const PCT = (x) => `${fmt(x, 3)}`;
-function marketSection(mk, ob, fc) {
+const MARGIN_TEXT = { proportional: "proportionally", power: "by the power method", shin: "by Shin's method" };
+function marketSection(mk, ob, fc, scr, mc) {
   const at = mk.market_final_points.at_freeze, lt = mk.market_final_points.latest, fz = mk.frozen_final_points;
-  $("market-note").textContent = `Market-implied final points: team ratings fitted to closing odds (football-data.co.uk, bookmaker margin removed ${mk.margin.startsWith("proportional") ? "proportionally" : "by the power method"}), United's remaining fixtures played out from them, plus the points already won. The market range covers match outcomes only, so it is narrower than the frozen range, which also carries the model's uncertainty about team strengths. Odds before the freeze do not price his arrival yet: United played no league match between his appointment and the freeze. No odds are published.`;
+  const margin = `bookmaker margin removed ${MARGIN_TEXT[mc.chosen]}, the method with the best log score on ${mc.matches.toLocaleString("en-GB")} big-five matches from ${mc.seasons[0]} to ${mc.seasons[mc.seasons.length - 1]}`;
+  $("market-note").textContent = `Market-implied final points: team ratings fitted to closing odds (football-data.co.uk, ${margin}), United's remaining fixtures played out from them, plus the points already won. The market range covers match outcomes only, so it is narrower than the frozen range, which also carries the model's uncertainty about team strengths. Odds before the freeze do not price his arrival yet: United played no league match between his appointment and the freeze. No odds are published.`;
   table($("table-market-points"), ["Forecast", "Final points (median)", "80% range", "Basis"], [
     ["Frozen forecast (Pochettino run)", fmt(fz.median, 0), range(fz["80"], 0), `frozen ${dateText(fc.frozen_on)}`],
     ["Market, odds before the freeze", fmt(at.final_points.median, 0), range(at.final_points["80"], 0), `${at.remaining} fixtures to play`],
     ["Market, latest odds", fmt(lt.final_points.median, 0), range(lt.final_points["80"], 0), `${fmt(lt.points_so_far, 0)} points so far, ${lt.remaining} to play`]],
     [1, 2]);
-  const n = mk.matches.length;
+  const n = mk.matches.length, c = scr.frozen_vs_market;
+  const names = { brier: "Brier", log_loss: "log", rps: "ranked probability" };
+  const lost = n ? Object.keys(names).filter((k) => c.difference[k] > 0) : [];
+  const verdictLine = !n ? "" : lost.length === 3 ? "The market has scored better than the frozen forecast on all three scores."
+    : lost.length === 0 ? "The frozen forecast has scored better than the market on all three scores."
+    : `The market has scored better on the ${lost.map((k) => names[k]).join(" and ")} ${lost.length === 1 ? "score" : "scores"}, the frozen forecast on the other${lost.length === 1 ? "s" : ""}.`;
   $("market-track-note").textContent = n
-    ? `Each league match since the freeze, scored for the frozen forecast's win, draw and loss chances and for the market's (closing odds, margin removed). Lower scores are better. After ${n} ${n === 1 ? "match" : "matches"} this mostly shows noise; per-match market chances are not published.`
+    ? `${verdictLine} This is the ${c.label}: the forecast was frozen on ${dateText(fc.frozen_on)}, while closing odds are set just before kick-off with team news the model never saw, so it is not a fair contest. Each league match since the freeze is scored for the frozen forecast's win, draw and loss chances and for the market's (closing odds, margin removed). Lower scores are better; the ranked probability score counts a draw as closer to a win than a loss is. After ${n} ${n === 1 ? "match" : "matches"} this is mostly noise, and the intervals say so. Per-match market chances are not published.`
     : "No league matches since the freeze yet.";
   table($("table-market-track"), ["#", "Opponent", "Score", "Better log score"],
     mk.matches.map((m, i) => [String(i + 1), `${m.opponent} (${m.venue})`, `${m.goals_for}–${m.goals_against}`,
       m.better_log_score === "model" ? "Frozen forecast" : m.better_log_score === "market" ? "Market" : "Tie"]), [0]);
-  const r = mk.running.length ? mk.running[mk.running.length - 1] : null;
-  if (r) table($("table-market-scores"), [`Mean, ${r.matches} matches`, "Frozen", "Market", "Power check"], [
-    ["Brier score", PCT(r.model_brier), PCT(r.market_brier), PCT(r.market_check_brier)],
-    ["Log score", PCT(r.model_log_loss), PCT(r.market_log_loss), PCT(r.market_check_log_loss)]], [1, 2, 3]);
+  if (n) table($("table-market-scores"), [`Mean, ${c.matches} matches`, "Frozen", "Market", `Frozen minus market (${c.interval.split(" ")[0]} interval)`],
+    [["Brier score", "brier"], ["Log score", "log_loss"], ["Ranked probability score", "rps"]].map(([label, k]) =>
+      [label, PCT(c.model[k]), PCT(c.market[k]), `${sgn(c.difference[k], 3)} (${range(c.difference_interval[k], 3, true)})`]), [1, 2, 3]);
+  $("fair-contest-note").textContent = `The fair contest, ${scr.fair_contest.label}, is not running yet: it needs the live season simulation, refitted before each round.`;
   const b = ob.pinnacle_closing[ob.forecast_model];
   const di = b.log_loss_difference_interval, bi = b.brier_difference_interval;
   const verdict = di[0] > 0 ? "closing odds were more accurate than the model" : di[1] < 0 ? "the model was more accurate than closing odds" : "the two cannot be told apart";
@@ -687,8 +698,28 @@ function detectSection(fc) {
 }
 
 // ---------- 5. method ----------
+function pitChart(bt) {
+  const h = bt.all_leagues[bt.summary.best_by_log_score].pit_histogram, total = h.reduce((a, v) => a + v, 0);
+  const top = 24, plotH = 120, left = 40, right = 12;
+  const { svg, w } = frame("chart-pit", top + plotH + 40);
+  const bw = (w - left - right) / h.length, ymax = Math.max(...h, total / h.length) * 1.1;
+  const y = (v) => top + plotH - (v / ymax) * plotH;
+  h.forEach((v, i) => {
+    svgEl("rect", { x: left + i * bw + 2, y: y(v), width: bw - 4, height: top + plotH - y(v), fill: css("--accent") }, svg);
+    hit(svg, { x: left + i * bw, y: top, width: bw, height: plotH }, [`${v} appointments`, `PIT ${(i / h.length).toFixed(1)} to ${((i + 1) / h.length).toFixed(1)}`]);
+  });
+  const flat = total / h.length;
+  svgEl("line", { x1: left, x2: w - right, y1: y(flat), y2: y(flat), stroke: css("--muted"), "stroke-dasharray": "4 3" }, svg);
+  text(svg, w - right, 12, `dashed line: perfect calibration, ${Math.round(flat)} in each bar`, { "text-anchor": "end", fill: css("--muted"), "font-size": 11 });
+  text(svg, left, top + plotH + 18, "0: outcome far below the forecast", { fill: css("--muted"), "font-size": 11 });
+  text(svg, w - right, top + plotH + 18, "far above: 1", { fill: css("--muted"), "font-size": 11, "text-anchor": "end" });
+  table($("table-pit"), ["PIT range", "Appointments"], h.map((v, i) => [`${(i / h.length).toFixed(1)} to ${((i + 1) / h.length).toFixed(1)}`, String(v)]), [1]);
+}
 function methodSection(bt, fit, fc, manifest) {
   const b = bt.summary;
+  const gap = Math.round(100 * (0.8 - b.best.coverage80));
+  $("pit-note").textContent = `Calibration of the back-test: the 80% bands held the final points in ${pct(b.best.coverage80)} of ${b.cases} appointments, ${gap > 0 ? `${gap} percentage points short of 80%, so the bands are somewhat too narrow` : "as intended"}. The chart places each appointment's actual final points within its forecast distribution (the PIT). A well-calibrated forecast gives flat bars; tall end bars mean outcomes fell in the tails more often than forecast.`;
+  pitChart(bt);
   $("backtest-line").textContent = `Back-test on ${b.cases} mid-season appointments in the big five leagues (2015-16 to 2024-25): the model's 80% points intervals contained the outcome in ${pct(b.best.coverage80)} of cases and its 50% intervals in ${pct(b.best.coverage50)}, against ${pct(b.naive.coverage80)} and ${pct(b.naive.coverage50)} for a results-only model. Not part of the back-test: ${b.not_tested}.`;
   const ul = $("limits");
   ul.querySelectorAll("li.gen").forEach((li) => li.remove());
@@ -720,7 +751,7 @@ function headline(fc, fit, tr) {
     ...(zero ? ["The model treats a manager it has little recent club data on as close to average, so ‘no detectable effect’ means ‘not enough evidence’, not ‘average’."] : []),
     `The frozen forecast has United finishing on ${fmt(p.final_points.median, 0)} points (80% range ${range(p.final_points["80"], 0)}), with a median position of ${fmt(p.median_position, 0)}th.`,
     clear.length
-      ? `The clearest style change the model predicts is ${clear[0].label}: from ${fmt(clear[0].united_now.mean, 1)} under Carrick (model estimate, ${periodText(fit, clear[0].source)}) to ${fmt(clear[0].united_under_pochettino.mean, 1)} under him${clear.length > 1 ? `, the largest of ${clear.length} changes` : ", the only change"} whose ${pct(lv)} interval excludes zero.`
+      ? `The clearest style change the model predicts is ${clear[0].label}: from ${fmt(clear[0].united_now.mean, 1)} under Carrick (model estimate, ${periodText(fit, clear[0].source)}) to ${fmt(clear[0].united_under_pochettino.mean, 1)} under him${clear.length > 1 ? `, the largest of ${clear.length} changes` : ", the only change"} whose ${pct(lv)} interval excludes zero (about ${fmt(fit.chance_baseline.expected_by_chance, 1)} of ${fit.chance_baseline.metrics} would by chance alone).`
       : `No predicted style change has a ${pct(lv)} interval that excludes zero.`,
     `Telling an effect of 0.10 npxG per 90 apart from zero would take about ${Math.round(d.matches_needed["0.10"]).toLocaleString("en-GB")} matches; the rest of this season is ${fc.united_now.remaining}.`,
   ];
@@ -728,13 +759,13 @@ function headline(fc, fit, tr) {
 }
 
 function render() {
-  const { fit, summary, fc, tr, bt, manifest, spread, sens, cal, mk, ob } = DATA;
+  const { fit, summary, fc, tr, bt, manifest, spread, sens, cal, mk, ob, scr, mc } = DATA;
   headline(fc, fit, tr);
   fitSection(fit, summary);
   forecastSection(fc, manifest.original_forecast);
   paradoxNote(fc, spread);
   sensitivitySection(sens, cal);
-  marketSection(mk, ob, fc);
+  marketSection(mk, ob, fc, scr, mc);
   trackerSection(tr, fc);
   detectSection(fc);
   methodSection(bt, fit, fc, manifest);
@@ -748,7 +779,8 @@ function render() {
     const [spread, sens, cal, mk, ob] = await Promise.all([getJSON(manifest.data.forecast_spread),
       getJSON(manifest.data.sensitivity_xg), getJSON(manifest.data.xg_calibration),
       getJSON(manifest.data.market), getJSON(manifest.data.odds_backtest)]);
-    DATA = { fit, summary, fc, tr, bt, manifest, spread, sens, cal, mk, ob };
+    const [scr, mc] = await Promise.all([getJSON(manifest.data.scoring), getJSON(manifest.data.margin_choice)]);
+    DATA = { fit, summary, fc, tr, bt, manifest, spread, sens, cal, mk, ob, scr, mc };
     render();
     let tmr;
     window.addEventListener("resize", () => { clearTimeout(tmr); tmr = setTimeout(render, 150); });

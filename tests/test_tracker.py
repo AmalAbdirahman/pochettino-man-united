@@ -135,7 +135,7 @@ def test_publishable_drops_fotmob_values() -> None:
     out = T.track(frozen(), notes(rows), [0.8])
     for mode in T.MODES:
         text = json.dumps(T.publishable(out, mode))
-        assert not any(f in text for f in ("actual_npxg_diff", "chance_quality", "observed_effect"))
+        assert not any(f in text for f in ("actual_npxg_diff", "chance_quality", "observed_effect", "fotmob"))
     pub = T.publishable(out, "derived_only")
     assert pub["matches"][0]["points"] == 1 and "effect" in pub and "inside_interval" in pub["matches"][0]
     strict = T.publishable(out, "results_only")
@@ -172,41 +172,51 @@ def published_after_liverpool() -> dict:
     return json.loads(json.dumps(T.publishable(out, "derived_only")))
 
 
-def test_fd_results_map_to_frozen_fixtures_from_the_first_match() -> None:
+def test_red_card_match_is_left_out_of_the_headline_effect() -> None:
+    rows = BEFORE + [
+        (3, "Liverpool", "away", 0, 4, 0, 0.6, 4.3, 20, 5),
+        (4, "Brighton", "home", 2, 0, 3, 1.8, 0.7, 6, 1),
+    ]
+    fm = notes(rows).assign(red_card=[False, False, True, False])
+    out = T.track(frozen(), fm, [0.8])
+    obs = [m["observed_effect"] for m in out["matches"]]
+    assert out["effect"]["matches"] == 1
+    assert out["effect"]["mean"] == pytest.approx(T.effect_update(0.1, 0.15, 1.2, obs[1:])["mean"])
+    assert out["effect_with_red_cards"]["matches"] == 2
+    assert out["effect_with_red_cards"]["mean"] == pytest.approx(T.effect_update(0.1, 0.15, 1.2, obs)["mean"])
+    assert out["matches"][0]["red_card"] and not out["matches"][1]["red_card"]
+    assert "inside_interval" in out["matches"][0]  # the check itself is still made
+
+
+def test_fd_rows_take_the_frozen_opponent_names() -> None:
     fz = {**frozen(), "first_league_match": "2026-11-22"}
     fz["united_fixtures"] = [{**f, "opponent_tm_id": i} for i, f in enumerate(fz["united_fixtures"])]
-    season = pd.DataFrame(
-        {
-            "date": pd.to_datetime(["2026-11-08", "2026-11-22", "2026-11-29"]),
-            "home": ["Man United", "Liverpool", "Man United"],
-            "away": ["Everton", "Man United", "Brighton"],
-            "hg": [2, 1, 3],
-            "ag": [2, 1, 0],
-        }
-    )
-    r = T.fd_results(fz, season, {0: "Liverpool", 1: "Brighton"}, "Man United")
-    assert r == [(0, 1, 1), (1, 3, 0)]
-
-
-def test_results_update_adds_new_match_as_pending_and_keeps_the_effect() -> None:
-    pub = published_after_liverpool()
-    out = T.results_update(frozen(), pub, [(0, 1, 1), (1, 3, 0)], [0.8])
-    assert len(out["matches"]) == 2
-    assert out["matches"][0] == pub["matches"][0]  # the locally checked match is kept as published
-    new = out["matches"][1]
-    assert new["npxg_pending"] and "inside_interval" not in new and new["points"] == 3
-    assert new["gameweek"] == 4
-    assert out["effect"] == pub["effect"] and out["effect_through_match"] == 1
-    assert out["cumulative_points"]["actual"] == 4 and len(out["cumulative_by_match"]) == 2
-    assert not any(f in json.dumps(out) for f in T.FOTMOB_FIELDS)
-
-
-def test_results_update_changes_nothing_without_new_results_and_refuses_a_score_clash() -> None:
-    pub = published_after_liverpool()
-    assert T.results_update(frozen(), pub, [(0, 1, 1)], [0.8]) is None
-    assert T.results_update(frozen(), pub, [], [0.8]) is None  # football-data lagging behind
+    fdu = notes(BEFORE + [(3, "Liverpool", "away", 1, 1, 1, 0.9, 1.4, 10, 1)])
+    out = T.frozen_names(fz, fdu, {0: "Liverpool", 1: "Brighton"})
+    assert list(out.opponent) == ["Hull City", "Everton", "Liverpool FC"]
+    bad = notes(BEFORE + [(3, "Wolves", "away", 1, 1, 1, 0.9, 1.4, 10, 1)])
     with pytest.raises(ValueError):
-        T.results_update(frozen(), pub, [(0, 2, 1), (1, 3, 0)], [0.8])
+        T.frozen_names(fz, bad, {0: "Liverpool", 1: "Brighton"})
+
+
+def test_fotmob_check_reports_the_npxg_difference_gap() -> None:
+    fdu = notes(BEFORE).assign(npxg_basis=["exact", "estimated"])
+    fm = notes(BEFORE).assign(npxg_for=[1.7, 1.2])
+    chk = T.fotmob_check(fdu, fm)
+    assert [c["gameweek"] for c in chk] == [1, 2]
+    assert chk[0]["npxg_diff_gap"] == pytest.approx(0.1) and chk[1]["npxg_diff_gap"] == pytest.approx(0.0)
+    assert chk[1]["npxg_basis"] == "estimated"
+    with pytest.raises(ValueError):
+        T.fotmob_check(fdu, fm.assign(goals_for=[1, 2]))
+
+
+def test_a_lagging_results_file_never_shrinks_the_published_tracker() -> None:
+    pub = published_after_liverpool()
+    assert T.lags_published(pub, {"matches": []})
+    assert not T.lags_published(pub, {"matches": pub["matches"]})
+    clash = {"matches": [{**pub["matches"][0], "goals_for": 3}]}
+    with pytest.raises(ValueError):
+        T.lags_published(pub, clash)
 
 
 def test_readme_tracker_line_is_rewritten_between_markers() -> None:

@@ -248,7 +248,10 @@ dixon_coles:
   seed: 20261204
 
 tracker:
-  publication: derived_only        # or results_only. FotMob values are never published in either mode (docs/tracker_plan.md)
+  publication: derived_only        # or results_only. Per-match xG values are never published in either mode (docs/tracker_plan.md)
+  # v2 session 1: United npxG = football-data xG minus 0.79 (PEN_XG) per penalty attempt
+  penalties_file: data/united_penalties_2026_27.csv   # hand file, one row per CHECKED match (zeros allowed), source per row
+  flat_penalty_attempts: 0.121     # fitted: attempts per team-match, 2025-26 PL (penalties module); used where no row exists
 
 paths:
   raw: data/raw

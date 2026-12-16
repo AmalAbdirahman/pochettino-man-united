@@ -1,24 +1,6 @@
 {
   "frozen_forecast": "2026-11-20.json",
   "frozen_on": "2026-11-20",
-  "effect_through_match": 3,
-  "effect": {
-    "matches": 3,
-    "mean": -0.16087045779087775,
-    "sd": 0.21100624102113338,
-    "80": [
-      -0.43128583631119255,
-      0.10954492072943703
-    ],
-    "p_positive": 0.22291164332195607,
-    "prior_mean": 0.03344429789985401,
-    "prior_sd": 0.22724885423499622,
-    "sigma": 0.9843877308025807,
-    "method": "normal update between refits (methods section 7)"
-  },
-  "inside_interval_share": 0.6666666666666666,
-  "publication": "derived_only",
-  "note": "FotMob xG and chance-quality values are kept local (not for republication). This file holds results, the frozen bands and our own model outputs only.",
   "matches": [
     {
       "gameweek": 11,
@@ -43,7 +25,9 @@
         0.7552311542950026
       ],
       "interval": 0.8,
-      "inside_interval": false
+      "inside_interval": false,
+      "red_card": true,
+      "npxg_basis": "exact"
     },
     {
       "gameweek": 12,
@@ -68,7 +52,9 @@
         1.7719239462536955
       ],
       "interval": 0.8,
-      "inside_interval": true
+      "inside_interval": true,
+      "red_card": false,
+      "npxg_basis": "exact"
     },
     {
       "gameweek": 13,
@@ -93,7 +79,9 @@
         1.4966386719413352
       ],
       "interval": 0.8,
-      "inside_interval": true
+      "inside_interval": true,
+      "red_card": false,
+      "npxg_basis": "exact"
     },
     {
       "gameweek": 14,
@@ -118,7 +106,9 @@
         2.3943585126178357
       ],
       "interval": 0.8,
-      "npxg_pending": true
+      "inside_interval": true,
+      "red_card": false,
+      "npxg_basis": "estimated"
     },
     {
       "gameweek": 15,
@@ -143,9 +133,41 @@
         1.7102780667422364
       ],
       "interval": 0.8,
-      "npxg_pending": true
+      "inside_interval": true,
+      "red_card": false,
+      "npxg_basis": "estimated"
     }
   ],
+  "effect_through_match": 5,
+  "effect": {
+    "matches": 4,
+    "mean": 0.009137507218423678,
+    "sd": 0.2063195767840832,
+    "80": [
+      -0.25527166941171753,
+      0.27354668384856484
+    ],
+    "p_positive": 0.5176626313903557,
+    "prior_mean": 0.03344429789985401,
+    "prior_sd": 0.22724885423499622,
+    "sigma": 0.9843877308025807,
+    "method": "normal update between refits (methods section 7)",
+    "red_card_matches_left_out": 1
+  },
+  "effect_with_red_cards": {
+    "matches": 5,
+    "mean": -0.11946542374992404,
+    "sd": 0.20193193949214877,
+    "80": [
+      -0.3782516169395448,
+      0.13932076943969673
+    ],
+    "p_positive": 0.27705511012310013,
+    "prior_mean": 0.03344429789985401,
+    "prior_sd": 0.22724885423499622,
+    "sigma": 0.9843877308025807,
+    "method": "normal update between refits (methods section 7)"
+  },
   "cumulative_points": {
     "matches": 5,
     "actual": 3,
@@ -243,5 +265,8 @@
       ],
       "inside_80": false
     }
-  ]
+  ],
+  "inside_interval_share": 0.8,
+  "publication": "derived_only",
+  "note": "Per-match xG values (football-data.co.uk) are kept local. This file holds results, the frozen bands and our own model outputs only. npxG = football-data xG minus 0.79 per penalty attempt; 'estimated' marks a match with no penalty record (flat penalty rate)."
 }

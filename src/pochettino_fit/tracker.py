@@ -1,23 +1,23 @@
-"""Tracker (prompt 7; methods section 7): compare each new United league match with the frozen forecast.
+"""Tracker (methods section 7): compare each new United league match with the frozen forecast.
 
-python -m pochettino_fit.tracker                  # local: full update from the FotMob notes
-python -m pochettino_fit.tracker --results-only   # daily job: new results from football-data, no FotMob
+python -m pochettino_fit.tracker                  # local: as below, plus the FotMob cross-check
+python -m pochettino_fit.tracker --results-only   # daily job: the same tracker, never reads FotMob
 
-Reads the ORIGINAL frozen forecast (the earliest file in docs/forecasts/, never written to) and the local
-FotMob notes for United. Every gameweek after the freeze is matched to its frozen fixture by opponent and
-venue. Writes data/processed/tracker_local.json (everything) and docs/data/tracker.json (publishable
-fields only: FotMob values always stay local). tracker.publication picks what else is public:
-derived_only (results, frozen bands and our model outputs) or results_only (results and frozen bands;
-nothing computed from FotMob xG). See docs/tracker_plan.md.
+Reads the ORIGINAL frozen forecast (the earliest file in docs/forecasts/, never written to), the live
+football-data season file and the hand penalty file (tracker.penalties_file). United's npxG per match is
+football-data xG minus PEN_XG per penalty attempt (sources.united_npxg_from_fd, v2 session 1); a match
+with no row in the penalty file gets the flat penalty rate and is marked "estimated". Every gameweek after
+the freeze is matched to its frozen fixture. Writes data/processed/tracker_local.json (everything) and
+docs/data/tracker.json (publishable fields only: per-match xG values stay local). tracker.publication
+picks what else is public: derived_only (results, frozen bands and our model outputs) or results_only.
+See docs/tracker_plan.md.
 
 His effect is updated with a normal update between full refits (methods 7): each match gives one noisy
 observation of his effect, actual npxG difference minus the frozen baseline-run expectation, with the
-manager model's match noise sd sigma at full weight (no red-card truncation in the FotMob notes).
-
---results-only (the scheduled GitHub job, which has no FotMob notes): reads the published tracker.json and the
-fresh football-data season file, adds new United results with their frozen expectations and the points band,
-and marks their npxG check "pending" until the next local run. His effect is left as published, with the
-number of matches it covers.
+manager model's match noise sd sigma. The model's unit is 11 v 11 and football-data has no red-card
+minute, so matches with a red card are left out of the headline update; `effect_with_red_cards` keeps
+them, as a sensitivity line. The local FotMob notes are optional: if present (and not --results-only),
+the per-match gap in npxG difference between football-data and FotMob goes to the local file only.
 """
 
 import argparse
@@ -34,14 +34,22 @@ from pochettino_fit.config import ROOT, load_config
 from pochettino_fit.export import refresh_manifest
 from pochettino_fit.features import name_key
 
-FOTMOB_FIELDS = ("actual_npxg_diff", "observed_effect", "chance_quality_conceded")
-# our model outputs computed from FotMob xG (published under derived_only, dropped under results_only)
-MODEL_FIELDS = ("effect", "effect_through_match", "inside_interval", "inside_interval_share")
+# per-match third-party xG values and the FotMob cross-check: kept local in every mode
+LOCAL_FIELDS = ("actual_npxg_diff", "observed_effect", "chance_quality_conceded", "fotmob_check")
+# our model outputs computed from xG (published under derived_only, dropped under results_only)
+MODEL_FIELDS = (
+    "effect",
+    "effect_with_red_cards",
+    "effect_through_match",
+    "inside_interval",
+    "inside_interval_share",
+)
 MODES = ("derived_only", "results_only")
 NOTES = {
-    "derived_only": "FotMob xG and chance-quality values are kept local (not for republication). "
-    "This file holds results, the frozen bands and our own model outputs only.",
-    "results_only": "Results and the frozen bands only. Nothing computed from FotMob xG is published.",
+    "derived_only": "Per-match xG values (football-data.co.uk) are kept local. This file holds results, the "
+    "frozen bands and our own model outputs only. npxG = football-data xG minus 0.79 per penalty attempt; "
+    "'estimated' marks a match with no penalty record (flat penalty rate).",
+    "results_only": "Results and the frozen bands only. Nothing computed from xG is published.",
 }
 STRIP = ("afc", "fc", "&", "and", "hove", "albion")
 
@@ -112,6 +120,8 @@ def per_match(row: pd.Series, fx: dict[str, Any], sigma: float) -> dict[str, Any
         "inside_interval": bool(lo <= actual <= hi),
         "actual_npxg_diff": actual,
         "observed_effect": actual - fx["baseline_npxg_diff_mean"],
+        "red_card": bool(getattr(row, "red_card", False)),
+        "npxg_basis": str(getattr(row, "npxg_basis", "exact")),
     }
 
 
@@ -171,12 +181,17 @@ def track(frozen: dict[str, Any], fm: pd.DataFrame, levels: list[float]) -> dict
         raise ValueError("the same frozen fixture matched twice")
     d = frozen["detectability"]
     rows = [per_match(r, fixtures[i], d["sigma"]) for (_, r), i in zip(after.iterrows(), idx, strict=True)]
+    upd = lambda rs: effect_update(  # noqa: E731
+        d["effect_mean"], d["effect_sd_now"], d["sigma"], [r["observed_effect"] for r in rs]
+    )
     out: dict[str, Any] = {
         "matches": rows,
         "effect_through_match": len(rows),
-        "effect": effect_update(
-            d["effect_mean"], d["effect_sd_now"], d["sigma"], [r["observed_effect"] for r in rows]
-        ),
+        "effect": {
+            **upd([r for r in rows if not r["red_card"]]),
+            "red_card_matches_left_out": sum(r["red_card"] for r in rows),
+        },
+        "effect_with_red_cards": upd(rows),
     }
     if rows:
         out["cumulative_points"] = points_band(fixtures, idx, sum(r["points"] for r in rows), levels)
@@ -185,77 +200,48 @@ def track(frozen: dict[str, Any], fm: pd.DataFrame, levels: list[float]) -> dict
             points_band(fixtures, idx[:k], int(pts[k - 1]), levels) for k in range(1, len(rows) + 1)
         ]
         out["inside_interval_share"] = float(np.mean([r["inside_interval"] for r in rows]))
-        out["chance_quality_conceded"] = {"before": chance_quality(before), "since": chance_quality(after)}
+        if {"shots_against", "big_chances_against"} <= set(fm.columns):
+            out["chance_quality_conceded"] = {
+                "before": chance_quality(before),
+                "since": chance_quality(after),
+            }
     return out
 
 
-def result_row(gameweek: int, fx: dict[str, Any], gf: int, ga: int, sigma: float) -> dict[str, Any]:
-    """A new match from the results alone: frozen expectations, no npxG check yet."""
-    return {
-        "gameweek": gameweek,
-        "opponent": fx["opponent"],
-        "venue": fx["venue"],
-        "goals_for": gf,
-        "goals_against": ga,
-        "points": 3 if gf > ga else 1 if gf == ga else 0,
-        "expected_points": fx["expected_points"],
-        "p_win_draw_loss": fx["p_win_draw_loss"],
-        "forecast_npxg_diff_mean": fx["npxg_diff_mean"],
-        "frozen_expected_npxg_diff_interval": fx["npxg_diff_interval"],
-        "predictive_npxg_diff_interval": predictive_interval(fx, sigma),
-        "interval": fx["interval"],
-        "npxg_pending": True,
-    }
-
-
-def fd_results(
-    frozen: dict[str, Any], season: pd.DataFrame, names: dict[int, str], united: str
-) -> list[tuple[int, int, int]]:
-    """United results on or after the first league match as (frozen fixture index, goals for, against)."""
-    fixtures = frozen["united_fixtures"]
-    by_key = {(names[f["opponent_tm_id"]], f["venue"]): i for i, f in enumerate(fixtures)}
-    u = season[((season.home == united) | (season.away == united))]
-    u = u[u.date >= pd.Timestamp(frozen["first_league_match"])].sort_values("date")
-    out = []
-    for r in u.itertuples():
-        home = r.home == united
-        key = (r.away if home else r.home, "home" if home else "away")
-        if key not in by_key:
-            raise ValueError(f"no frozen fixture for {r.home} v {r.away}")
-        out.append((by_key[key], int(r.hg if home else r.ag), int(r.ag if home else r.hg)))
-    return out
-
-
-def results_update(
-    frozen: dict[str, Any],
-    published: dict[str, Any],
-    results: list[tuple[int, int, int]],
-    levels: list[float],
-) -> dict[str, Any] | None:
-    """Published tracker plus any new results. Returns None (no change) if the results file lags behind it."""
+def frozen_names(frozen: dict[str, Any], fdu: pd.DataFrame, names: dict[int, str]) -> pd.DataFrame:
+    """Rename football-data opponents after the freeze to the frozen fixture's name (by Transfermarkt id)."""
     fixtures, first = frozen["united_fixtures"], frozen["united_now"]["played"] + 1
-    known = {(r["opponent"], r["venue"]): r for r in published["matches"]}
-    keys = [(fixtures[i]["opponent"], fixtures[i]["venue"]) for i, _, _ in results]
-    if not set(known) <= set(keys) or len(keys) == len(known):
-        return None
-    sigma = frozen["detectability"]["sigma"]
-    rows = []
-    for k, ((i, gf, ga), key) in enumerate(zip(results, keys, strict=True)):
-        old = known.get(key)
-        if old is not None and (old["goals_for"], old["goals_against"]) != (gf, ga):
-            raise ValueError(f"score for {key} differs between the tracker and football-data")
-        rows.append(old if old is not None else result_row(first + k, fixtures[i], gf, ga, sigma))
-    idx = [i for i, _, _ in results]
-    keep = ("matches", "cumulative_points", "cumulative_by_match")
-    out = {k: v for k, v in published.items() if k not in keep}
-    out["effect_through_match"] = published.get("effect_through_match", len(known))
-    out["matches"] = rows
-    pts = np.cumsum([r["points"] for r in rows])
-    out["cumulative_points"] = points_band(fixtures, idx, int(pts[-1]), levels)
-    out["cumulative_by_match"] = [
-        points_band(fixtures, idx[:k], int(pts[k - 1]), levels) for k in range(1, len(rows) + 1)
-    ]
+    by_key = {(names[f["opponent_tm_id"]], f["venue"]): f["opponent"] for f in fixtures}
+    out = fdu.copy()
+    for i, r in out[out.gameweek >= first].iterrows():
+        key = (r.opponent, r.venue)
+        if key not in by_key:
+            raise ValueError(f"no frozen fixture for {r.opponent} ({r.venue})")
+        out.at[i, "opponent"] = by_key[key]
     return out
+
+
+def fotmob_check(fdu: pd.DataFrame, fm: pd.DataFrame) -> list[dict[str, Any]]:
+    """Per gameweek in both: football-data npxG difference minus the FotMob one (local file only)."""
+    j = fdu.merge(fm, on="gameweek", suffixes=("", "_fm"))
+    out = []
+    for r in j.itertuples():
+        if (r.goals_for, r.goals_against) != (r.goals_for_fm, r.goals_against_fm):
+            raise ValueError(f"gameweek {r.gameweek}: football-data and FotMob scores differ")
+        gap = (r.npxg_for - r.npxg_against) - (r.npxg_for_fm - r.npxg_against_fm)
+        basis = getattr(r, "npxg_basis", "exact")
+        out.append({"gameweek": int(r.gameweek), "npxg_basis": basis, "npxg_diff_gap": float(gap)})
+    return out
+
+
+def lags_published(published: dict[str, Any], out: dict[str, Any]) -> bool:
+    """True if the new run has fewer matches than the published file (results file behind): keep the published
+    one. A score that differs from the published one for the same match is an error."""
+    for old, new in zip(published["matches"], out["matches"], strict=False):
+        same = (old["opponent"], old["venue"]) == (new["opponent"], new["venue"])
+        if not same or (old["goals_for"], old["goals_against"]) != (new["goals_for"], new["goals_against"]):
+            raise ValueError(f"{old['opponent']} ({old['venue']}): the tracker and football-data differ")
+    return len(out["matches"]) < len(published["matches"])
 
 
 README_START, README_END = "<!-- tracker-line", "<!-- /tracker-line -->"
@@ -302,60 +288,59 @@ def update_readme(pub: dict[str, Any]) -> bool:
 
 
 def publishable(out: dict[str, Any], mode: str) -> dict[str, Any]:
-    """The public tracker file. FotMob values are dropped in every mode; there is no mode that keeps them."""
+    """The public tracker file. Per-match xG values are dropped in every mode; no mode keeps them."""
     if mode not in MODES:
         raise ValueError(f"tracker.publication must be one of {MODES}, not {mode!r}")
-    drop = FOTMOB_FIELDS + (MODEL_FIELDS if mode == "results_only" else ())
+    drop = LOCAL_FIELDS + (MODEL_FIELDS if mode == "results_only" else ())
     pub = {k: v for k, v in out.items() if k not in drop}
     pub["matches"] = [{k: v for k, v in r.items() if k not in drop} for r in out["matches"]]
     pub["publication"], pub["note"] = mode, NOTES[mode]
     return pub
 
 
-def results_main(cfg: dict[str, Any]) -> None:
-    from pochettino_fit import market as M
-
-    fdir = ROOT / cfg["paths"]["forecasts"]
-    _, frozen = original_forecast(fdir)
-    pub_path = ROOT / cfg["paths"]["docs_data"] / "tracker.json"
-    published = json.loads(pub_path.read_text(encoding="utf-8"))
-    season = M.load_results(M.live_path(cfg, cfg["forecast"]["season"]))
-    results = fd_results(frozen, season, M.fd_ids(cfg), cfg["market"]["united_alias"])
-    out = results_update(frozen, published, results, cfg["forecast"]["interval_levels"])
-    if out is None:
-        print(f"no new results ({len(results)} in football-data, {len(published['matches'])} tracked)")
-        return
-    pub = publishable(out, cfg["tracker"]["publication"])
-    guarded_write(pub_path, pub, fdir)
-    update_readme(pub)
-    print(f"{len(out['matches']) - len(published['matches'])} new result(s); npxG check pending a local run")
-    refresh_manifest(cfg)
-
-
 def main() -> None:
+    from pochettino_fit import market as M
+    from pochettino_fit.dataset import PEN_XG
+
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--results-only", action="store_true", help="add new results without the FotMob notes")
+    p.add_argument("--results-only", action="store_true", help="never read the FotMob notes (daily job)")
+    args = p.parse_args()
     cfg = load_config()
-    if p.parse_args().results_only:
-        results_main(cfg)
-        return
-    fdir = ROOT / cfg["paths"]["forecasts"]
+    tc, fdir = cfg["tracker"], ROOT / cfg["paths"]["forecasts"]
     path, frozen = original_forecast(fdir)
-    fm = S.load_fotmob_united(ROOT / cfg["paths"]["raw"])
+    fd = S.load_fd_season(M.live_path(cfg, cfg["forecast"]["season"]))
+    pens = S.load_penalty_file(ROOT / tc["penalties_file"])
+    fdu = S.united_npxg_from_fd(fd, pens, cfg["market"]["united_alias"], PEN_XG, tc["flat_penalty_attempts"])
+    fdu = frozen_names(frozen, fdu, M.fd_ids(cfg))
     out = {
         "frozen_forecast": path.name,
         "frozen_on": frozen["frozen_on"],
-        **track(frozen, fm, cfg["forecast"]["interval_levels"]),
+        **track(frozen, fdu, cfg["forecast"]["interval_levels"]),
     }
+    notes = ROOT / cfg["paths"]["raw"] / "united_2026_27_fotmob.csv"
+    if not args.results_only and notes.exists():
+        out["fotmob_check"] = fotmob_check(fdu, S.load_fotmob_united(ROOT / cfg["paths"]["raw"]))
+        for c in out["fotmob_check"]:
+            print(f"  FotMob check gw {c['gameweek']:>2} ({c['npxg_basis']}): gap {c['npxg_diff_gap']:+.2f}")
+    pub_path = ROOT / cfg["paths"]["docs_data"] / "tracker.json"
+    published = json.loads(pub_path.read_text(encoding="utf-8")) if pub_path.exists() else {"matches": []}
+    if lags_published(published, out):
+        print(
+            f"football-data is behind the published tracker ({len(out['matches'])} matches); nothing written"
+        )
+        return
     guarded_write(ROOT / cfg["paths"]["processed"] / "tracker_local.json", out, fdir)
-    pub = publishable(out, cfg["tracker"]["publication"])
-    guarded_write(ROOT / cfg["paths"]["docs_data"] / "tracker.json", pub, fdir)
+    pub = publishable(out, tc["publication"])
+    guarded_write(pub_path, pub, fdir)
     update_readme(pub)
-    e = out["effect"]
+    e, er = out["effect"], out["effect_with_red_cards"]
     print(
-        f"{len(out['matches'])} matches since the freeze; effect {e['mean']:+.3f} "
-        f"(80% {e['80'][0]:+.3f} to {e['80'][1]:+.3f}), P(>0) {e['p_positive']:.2f}"
+        f"{len(out['matches'])} matches since the freeze; effect over {e['matches']} without red cards "
+        f"{e['mean']:+.3f} (80% {e['80'][0]:+.3f} to {e['80'][1]:+.3f}), P(>0) {e['p_positive']:.2f}; "
+        f"with red cards ({er['matches']}) {er['mean']:+.3f}"
     )
+    est = sum(m["npxg_basis"] == "estimated" for m in out["matches"])
+    print(f"npxG checks: {len(out['matches'])} ({est} estimated, no penalty record)")
     if "cumulative_points" in out:
         c = out["cumulative_points"]
         print(f"points {c['actual']} vs frozen 80% band {c['80']} (PIT {c['pit']:.2f})")

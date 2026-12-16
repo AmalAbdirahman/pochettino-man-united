@@ -33,7 +33,7 @@ jobs:
           pip install --no-deps -e .
       - name: Download this season's football-data files (runner only, never committed)
         run: python -m pochettino_fit.market --fetch --fetch-only
-      - name: Add new results to the tracker
+      - name: Tracker from football-data and the committed penalty file (no FotMob, no FPL API)
         run: python -m pochettino_fit.tracker --results-only
       - name: Market benchmark
         run: python -m pochettino_fit.market

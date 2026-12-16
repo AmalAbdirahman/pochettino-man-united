@@ -91,11 +91,12 @@ pytest -q -m slow                         # slow recovery tests: small PyMC fits
 python -m http.server 8000 --directory docs   # then open http://localhost:8000
 ```
 
-United's 2026-27 match statistics come from hand-collected FotMob notes in `data/raw/`, which are not in the
-repository. The full tracker update needs them. A scheduled GitHub Action (`update`, daily and on demand) adds
-new results from football-data.co.uk without them: score, points against the frozen bands and the market
-scores. Each new match's npxG check shows as pending until the next local run, and the job commits nothing
-outside `docs/data/` and this README's tracker line (details in [docs/tracker_plan.md](docs/tracker_plan.md)).
+Since 2026-12-16 the tracker takes United's npxG from football-data.co.uk xG minus 0.79 per penalty attempt,
+with penalty attempts from a hand file (`data/united_penalties_2026_27.csv`, a row only for checked matches;
+others are marked "estimated"). A scheduled GitHub Action (`update`, daily and on demand) runs the full tracker:
+score, points against the frozen bands, the npxG check, his updated effect (red-card matches left out, with a
+sensitivity line) and the market scores. It needs no FotMob notes and commits nothing outside `docs/data/` and
+this README's tracker line (details in [docs/tracker_plan.md](docs/tracker_plan.md)).
 
 The slow tests take about 15 seconds on the machine that built this (2 tests, run 2026-12-04). CI runs them
 only on a manual run (Actions, "ci", "Run workflow"). The full synthetic recovery study in

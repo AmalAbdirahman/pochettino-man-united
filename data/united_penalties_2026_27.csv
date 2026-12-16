@@ -1,0 +1,8 @@
+# United 2026-27 league penalty attempts (scored + missed + saved), entered by hand.
+# Add a row only for a match you checked; zeros are allowed and mark the match as checked ("exact").
+# A match with no row uses the flat penalty rate and is shown as "estimated". date = football-data date;
+# opponent = football-data team name; venue = United's venue. One source per row.
+date,opponent,venue,pens_for,pens_against,source
+2026-11-22,Liverpool,away,0,0,FotMob match page (checked by hand): no penalty for either side
+2026-11-28,Brentford,home,0,0,FotMob match page (checked by hand): no penalty for either side
+2026-12-02,Newcastle,away,0,0,FotMob match page (checked by hand): no penalty for either side

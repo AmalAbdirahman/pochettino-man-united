@@ -1,7 +1,7 @@
 {
   "frozen_forecast": "2026-11-20.json",
   "odds": "football-data.co.uk market-average closing 1X2 odds (AvgCH/AvgCD/AvgCA)",
-  "margin": "proportional (check: power)",
+  "margin": "shin (check: proportional)",
   "frozen_final_points": {
     "median": 50.0,
     "80": [
@@ -15,17 +15,17 @@
       "odds_matches_used": 480,
       "points_so_far": 8.0,
       "remaining": 28,
-      "expected_points_remaining": 44.6584,
+      "expected_points_remaining": 45.0022,
       "final_points": {
-        "mean": 52.6584,
+        "mean": 53.0022,
         "median": 53.0,
         "50": [
           48.0,
-          57.0
+          58.0
         ],
         "80": [
           44.0,
-          61.0
+          62.0
         ]
       }
     },
@@ -34,9 +34,9 @@
       "odds_matches_used": 530,
       "points_so_far": 11.0,
       "remaining": 23,
-      "expected_points_remaining": 35.995,
+      "expected_points_remaining": 36.2435,
       "final_points": {
-        "mean": 46.995,
+        "mean": 47.2435,
         "median": 47.0,
         "50": [
           43.0,
@@ -101,46 +101,46 @@
       "matches": 1,
       "model_brier": 0.3838,
       "model_log_loss": 0.6997,
-      "market_brier": 0.3231,
-      "market_log_loss": 0.6238,
-      "market_check_brier": 0.3055,
-      "market_check_log_loss": 0.6002
+      "market_brier": 0.3106,
+      "market_log_loss": 0.6071,
+      "market_check_brier": 0.3231,
+      "market_check_log_loss": 0.6238
     },
     {
       "matches": 2,
       "model_brier": 0.5593,
       "model_log_loss": 0.9243,
-      "market_brier": 0.5083,
-      "market_log_loss": 0.8713,
-      "market_check_brier": 0.5012,
-      "market_check_log_loss": 0.8608
+      "market_brier": 0.5031,
+      "market_log_loss": 0.8635,
+      "market_check_brier": 0.5083,
+      "market_check_log_loss": 0.8713
     },
     {
       "matches": 3,
       "model_brier": 0.5778,
       "model_log_loss": 0.9467,
-      "market_brier": 0.5184,
-      "market_log_loss": 0.8839,
-      "market_check_brier": 0.5114,
-      "market_check_log_loss": 0.8736
+      "market_brier": 0.5132,
+      "market_log_loss": 0.876,
+      "market_check_brier": 0.5184,
+      "market_check_log_loss": 0.8839
     },
     {
       "matches": 4,
       "model_brier": 0.4904,
       "model_log_loss": 0.8335,
-      "market_brier": 0.4523,
-      "market_log_loss": 0.7952,
-      "market_check_brier": 0.4421,
-      "market_check_log_loss": 0.7805
+      "market_brier": 0.4449,
+      "market_log_loss": 0.7845,
+      "market_check_brier": 0.4523,
+      "market_check_log_loss": 0.7952
     },
     {
       "matches": 5,
       "model_brier": 0.535,
       "model_log_loss": 0.8899,
-      "market_brier": 0.5074,
-      "market_log_loss": 0.8698,
-      "market_check_brier": 0.5002,
-      "market_check_log_loss": 0.8591
+      "market_brier": 0.5021,
+      "market_log_loss": 0.8619,
+      "market_check_brier": 0.5074,
+      "market_check_log_loss": 0.8698
     }
   ],
   "note": "Derived from football-data.co.uk closing odds; no odds or per-match market probabilities are published. The market band covers match outcomes only (no rating uncertainty), so it is narrower than the frozen band, which also carries the model's parameter uncertainty."

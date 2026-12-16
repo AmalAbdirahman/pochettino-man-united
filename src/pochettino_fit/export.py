@@ -27,6 +27,8 @@ PAGE_DATA = [
     "xg_calibration.json",
     "market.json",
     "odds_backtest.json",
+    "scoring.json",
+    "margin_choice.json",
 ]
 
 

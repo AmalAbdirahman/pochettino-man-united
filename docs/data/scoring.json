@@ -1,0 +1,93 @@
+{
+  "what": "Running scores of the frozen forecast and the betting market on United's league matches since the freeze. Lower is better: Brier (0 to 2), log score (0 upwards), ranked probability score (0 to 1; it treats a draw as closer to a win than a loss is).",
+  "margin_method": "shin",
+  "frozen_vs_market": {
+    "label": "frozen model vs market with later information",
+    "matches": 5,
+    "model": {
+      "matches": 5,
+      "brier": 0.535,
+      "log_loss": 0.8899,
+      "rps": 0.246
+    },
+    "market": {
+      "matches": 5,
+      "brier": 0.5021,
+      "log_loss": 0.8619,
+      "rps": 0.2222
+    },
+    "difference": {
+      "brier": 0.0328,
+      "log_loss": 0.028,
+      "rps": 0.0238
+    },
+    "difference_interval": {
+      "brier": [
+        0.002,
+        0.0616
+      ],
+      "log_loss": [
+        -0.0149,
+        0.0695
+      ],
+      "rps": [
+        0.0078,
+        0.0393
+      ]
+    },
+    "interval": "90% paired bootstrap over matches",
+    "note": "The frozen forecast was set on 2026-11-20; closing odds are set minutes before kick-off with team news the model never saw. Differences are model minus market: positive means the market did better."
+  },
+  "fair_contest": {
+    "label": "live model refitted weekly vs closing odds",
+    "status": "pending",
+    "note": "Needs the live season simulation (v2 session 3), refitted before each round and scored against closing odds on the same matches."
+  },
+  "model_per_match": [
+    {
+      "date": "2026-11-22",
+      "opponent": "Liverpool FC",
+      "venue": "away",
+      "result": "loss 0-4",
+      "brier": 0.3838,
+      "log_loss": 0.6997,
+      "rps": 0.1704
+    },
+    {
+      "date": "2026-11-28",
+      "opponent": "Brentford FC",
+      "venue": "home",
+      "result": "loss 0-4",
+      "brier": 0.7348,
+      "log_loss": 1.1489,
+      "rps": 0.3456
+    },
+    {
+      "date": "2026-12-02",
+      "opponent": "Newcastle United",
+      "venue": "away",
+      "result": "loss 1-2",
+      "brier": 0.6149,
+      "log_loss": 0.9916,
+      "rps": 0.2852
+    },
+    {
+      "date": "2026-12-05",
+      "opponent": "Coventry City",
+      "venue": "home",
+      "result": "win 3-1",
+      "brier": 0.2281,
+      "log_loss": 0.4939,
+      "rps": 0.0929
+    },
+    {
+      "date": "2026-12-13",
+      "opponent": "Crystal Palace",
+      "venue": "away",
+      "result": "loss 1-2",
+      "brier": 0.7132,
+      "log_loss": 1.1155,
+      "rps": 0.3359
+    }
+  ]
+}

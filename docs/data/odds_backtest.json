@@ -1,7 +1,7 @@
 {
   "what": "Per-match win/draw/loss chances at past mid-season appointments: the forecast machinery against closing odds, on the same matches. Lower is better for both scores; differences are model minus market, so a positive difference means the market did better.",
   "forecast_model": "xg_raw",
-  "margin_method": "proportional",
+  "margin_method": "shin",
   "interval_level": 0.9,
   "interval_method": "bootstrap over appointments",
   "model_matches": 9743,
@@ -11,72 +11,72 @@
       "matches": 9742,
       "cases": 482,
       "model_brier": 0.5903959023950478,
-      "market_brier": 0.5729319058150419,
+      "market_brier": 0.5728370264530376,
       "model_log_loss": 0.9909267843018577,
-      "market_log_loss": 0.965000654553033,
-      "brier_difference": 0.01746399658000591,
+      "market_log_loss": 0.9648983502840197,
+      "brier_difference": 0.017558875942010246,
       "brier_difference_interval": [
-        0.014663242225777794,
-        0.02023637358149757
+        0.01468828327216594,
+        0.020384305458124297
       ],
-      "log_loss_difference": 0.025926129748824522,
+      "log_loss_difference": 0.02602843401783791,
       "log_loss_difference_interval": [
-        0.021623345386338377,
-        0.030117256025367505
+        0.02162256792854996,
+        0.03031327461721178
       ]
     },
     "xg_raw": {
       "matches": 9742,
       "cases": 482,
       "model_brier": 0.5902721685929636,
-      "market_brier": 0.5729319058150419,
+      "market_brier": 0.5728370264530376,
       "model_log_loss": 0.9907799772075429,
-      "market_log_loss": 0.965000654553033,
-      "brier_difference": 0.017340262777921698,
+      "market_log_loss": 0.9648983502840197,
+      "brier_difference": 0.01743514213992604,
       "brier_difference_interval": [
-        0.014466239088094945,
-        0.020157374193558245
+        0.014555266709137923,
+        0.020254239502236687
       ],
-      "log_loss_difference": 0.025779322654509797,
+      "log_loss_difference": 0.025881626923523183,
       "log_loss_difference_interval": [
-        0.021442163900939632,
-        0.030041363800909885
+        0.021454262608217204,
+        0.030170037903288573
       ]
     },
     "xg_shock_cal": {
       "matches": 9742,
       "cases": 482,
       "model_brier": 0.5925482872652071,
-      "market_brier": 0.5729319058150419,
+      "market_brier": 0.5728370264530376,
       "model_log_loss": 0.9944660675712614,
-      "market_log_loss": 0.965000654553033,
-      "brier_difference": 0.01961638145016525,
+      "market_log_loss": 0.9648983502840197,
+      "brier_difference": 0.019711260812169586,
       "brier_difference_interval": [
-        0.01676157629160878,
-        0.022420532870624246
+        0.01680635060728352,
+        0.02259827525944348
       ],
-      "log_loss_difference": 0.029465413018228432,
+      "log_loss_difference": 0.029567717287241817,
       "log_loss_difference_interval": [
-        0.02517956506259075,
-        0.03373399943205771
+        0.025169054171429138,
+        0.03390058802531674
       ]
     },
     "xg_shock_raw": {
       "matches": 9742,
       "cases": 482,
       "model_brier": 0.5924375792107487,
-      "market_brier": 0.5729319058150419,
+      "market_brier": 0.5728370264530376,
       "model_log_loss": 0.9943614952491526,
-      "market_log_loss": 0.965000654553033,
-      "brier_difference": 0.019505673395706837,
+      "market_log_loss": 0.9648983502840197,
+      "brier_difference": 0.019600552757711175,
       "brier_difference_interval": [
-        0.01670040421898672,
-        0.02228463676296948
+        0.01674552948871237,
+        0.022454486618682823
       ],
-      "log_loss_difference": 0.02936084069611953,
+      "log_loss_difference": 0.029463144965132915,
       "log_loss_difference_interval": [
-        0.02511974722491522,
-        0.033496920720219384
+        0.025096368370735516,
+        0.033710685495598365
       ]
     }
   },
@@ -85,72 +85,72 @@
       "matches": 5749,
       "cases": 286,
       "model_brier": 0.5942121057940771,
-      "market_brier": 0.5759722155046826,
+      "market_brier": 0.5757737873468491,
       "model_log_loss": 0.9965097776199271,
-      "market_log_loss": 0.9695153594396159,
-      "brier_difference": 0.01823989028939444,
+      "market_log_loss": 0.9691887072833213,
+      "brier_difference": 0.01843831844722791,
       "brier_difference_interval": [
-        0.014543175016270483,
-        0.022214139941625237
+        0.014687160531168992,
+        0.022415545206172713
       ],
-      "log_loss_difference": 0.026994418180311303,
+      "log_loss_difference": 0.027321070336605753,
       "log_loss_difference_interval": [
-        0.021527781363531208,
-        0.03299032178032025
+        0.021740894458261554,
+        0.03340495428771747
       ]
     },
     "xg_raw": {
       "matches": 5749,
       "cases": 286,
       "model_brier": 0.5939068941450343,
-      "market_brier": 0.5759722155046826,
+      "market_brier": 0.5757737873468491,
       "model_log_loss": 0.9961274226502224,
-      "market_log_loss": 0.9695153594396159,
-      "brier_difference": 0.01793467864035161,
+      "market_log_loss": 0.9691887072833213,
+      "brier_difference": 0.018133106798185084,
       "brier_difference_interval": [
-        0.014164016034685912,
-        0.022050309433796746
+        0.014270912143819939,
+        0.02225419478063355
       ],
-      "log_loss_difference": 0.026612063210606426,
+      "log_loss_difference": 0.026938715366900883,
       "log_loss_difference_interval": [
-        0.021028143073263783,
-        0.03276674653006927
+        0.02126820414434346,
+        0.03312586178159244
       ]
     },
     "xg_shock_cal": {
       "matches": 5749,
       "cases": 286,
       "model_brier": 0.5957749127310322,
-      "market_brier": 0.5759722155046826,
+      "market_brier": 0.5757737873468491,
       "model_log_loss": 0.9991264189405789,
-      "market_log_loss": 0.9695153594396159,
-      "brier_difference": 0.019802697226349482,
+      "market_log_loss": 0.9691887072833213,
+      "brier_difference": 0.020001125384182954,
       "brier_difference_interval": [
-        0.01620418860836179,
-        0.023507497626195945
+        0.016302909537951327,
+        0.02380398523817363
       ],
-      "log_loss_difference": 0.02961105950096302,
+      "log_loss_difference": 0.02993771165725747,
       "log_loss_difference_interval": [
-        0.024320029295404423,
-        0.034999246552305456
+        0.02445166337183957,
+        0.03547145380660631
       ]
     },
     "xg_shock_raw": {
       "matches": 5749,
       "cases": 286,
       "model_brier": 0.5953357318641742,
-      "market_brier": 0.5759722155046826,
+      "market_brier": 0.5757737873468491,
       "model_log_loss": 0.9986247124077545,
-      "market_log_loss": 0.9695153594396159,
-      "brier_difference": 0.019363516359491587,
+      "market_log_loss": 0.9691887072833213,
+      "brier_difference": 0.01956194451732506,
       "brier_difference_interval": [
-        0.01585193072006673,
-        0.02299285384126457
+        0.015890506840437427,
+        0.023304838432122256
       ],
-      "log_loss_difference": 0.029109352968138765,
+      "log_loss_difference": 0.02943600512443322,
       "log_loss_difference_interval": [
-        0.02386503960052143,
-        0.03455060288906268
+        0.024021517242726692,
+        0.03503197675624046
       ]
     }
   },

@@ -5,7 +5,8 @@ python -m pochettino_fit.market --fetch  # first download fresh season files int
 python -m pochettino_fit.market --ids    # rebuild data/fd_team_ids.csv (football-data name -> TM id)
 
 Closing 1X2 odds come from the football-data.co.uk season files (market-average closing odds for 2026-27).
-The bookmaker margin is removed proportionally; the power method is reported as a check.
+The bookmaker margin is removed by the method in config.yaml (market.margin_method), chosen by log score on
+pre-2026-27 seasons (scoring --choose-margin); proportional (or power, if proportional is chosen) is a check.
 
 For each United league match after the freeze: the frozen forecast's win/draw/loss chances and the market's,
 the result, Brier and log scores, and running averages. Market-implied expected points for the remaining
@@ -25,6 +26,7 @@ import pandas as pd
 from scipy.optimize import brentq, least_squares
 from scipy.stats import poisson
 
+from pochettino_fit import scoring as _scores
 from pochettino_fit.config import ROOT, load_config
 from pochettino_fit.fetch import football_data_season_code
 from pochettino_fit.tracker import guarded_write, original_forecast
@@ -49,31 +51,49 @@ def power(odds: np.ndarray) -> np.ndarray:
     return out
 
 
+def shin(odds: np.ndarray) -> np.ndarray:
+    """Shin's method: a share z of insider money, solved per match so the chances sum to one.
+
+    p_i = (sqrt(z^2 + 4 (1 - z) q_i^2 / S) - z) / (2 (1 - z)), q_i = 1/o_i, S = sum q_i (Shin 1993; the
+    closed form as in Jullien and Salanie 1994). Shades longshots more than the proportional method.
+    A row with no margin (1/odds summing to one or less, a data error in average odds) is scaled
+    proportionally: Shin's model has nothing to remove there.
+    """
+    q = 1.0 / np.asarray(odds, float)
+    out = np.empty_like(q)
+
+    def chances(z: float, row: np.ndarray) -> np.ndarray:
+        return (np.sqrt(z**2 + 4 * (1 - z) * row**2 / row.sum()) - z) / (2 * (1 - z))
+
+    for i, row in enumerate(q):
+        if row.sum() <= 1.0 + 1e-12:
+            out[i] = row / row.sum()
+            continue
+        z = brentq(lambda z, r=row: float(chances(z, r).sum()) - 1.0, 0.0, 0.99)
+        out[i] = chances(z, row)
+    return out / out.sum(axis=1, keepdims=True)
+
+
+MARGIN_METHODS = {"proportional": proportional, "power": power, "shin": shin}
+
+
 def other_method(method: str) -> str:
+    """The check beside the chosen method: proportional, or power if proportional is chosen."""
     return "power" if method == "proportional" else "proportional"
 
 
 def devig(odds: np.ndarray, method: str) -> np.ndarray:
-    return {"proportional": proportional, "power": power}[method](odds)
+    return MARGIN_METHODS[method](odds)
 
 
-# ---------- scores ----------
+# ---------- scores (defined in scoring.py; kept here so existing callers do not change) ----------
 def outcome(goals_home: np.ndarray, goals_away: np.ndarray) -> np.ndarray:
     """0 home win, 1 draw, 2 away win."""
     gh, ga = np.asarray(goals_home), np.asarray(goals_away)
     return np.where(gh > ga, 0, np.where(gh == ga, 1, 2))
 
 
-def brier(p: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Multi-class Brier score per match (0 best, 2 worst)."""
-    p = np.asarray(p, float)
-    return np.sum((p - np.eye(3)[np.asarray(y)]) ** 2, axis=1)
-
-
-def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Minus the log probability of what happened (lower is better)."""
-    p = np.asarray(p, float)
-    return -np.log(np.clip(p[np.arange(len(p)), np.asarray(y)], 1e-12, 1.0))
+brier, log_loss = _scores.brier, _scores.log_loss
 
 
 # ---------- goal rates from probabilities ----------

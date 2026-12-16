@@ -231,7 +231,11 @@ style:
 # Tracker (prompt 7)
 # Market benchmark (post-freeze, FIX_PROMPT session 4). Odds are read, never published.
 market:
-  margin_method: proportional         # chosen by hand (the usual default); the power method is reported as a check
+  # fitted (v2 session 2, scoring --choose-margin -> docs/data/margin_choice.json, run 2026-12-16): lowest mean log
+  # score of de-margined average closing odds, big five, 2019-20 to 2025-26 (12,458 matches): shin 0.970241,
+  # power 0.970241, proportional 0.970573. Shin and power tie (gap 0.0000005, 90% interval -0.00014 to 0.00015);
+  # proportional is worse by 0.00033 (0.00003 to 0.00061). Was proportional, chosen by hand, until 2026-12-16.
+  margin_method: shin                 # proportional is reported as a check
   odds_2026_27: [AvgCH, AvgCD, AvgCA] # market-average closing odds; Pinnacle left the files in July 2025
   live_dir: data/raw/football_data_live   # fresh downloads; the frozen forecast's own inputs are never re-downloaded
   live_seasons: [2025-26, 2026-27]    # ratings window starts at forecast.window_start, as in the forecast
@@ -239,6 +243,19 @@ market:
   united_alias: Man United
   max_goals: 12                       # Poisson truncation; chosen by hand (mass beyond 12 is negligible)
   half_life_days: 180                 # same recency weighting as the forecast's strength fit
+
+# Forecast scores and the choice of margin method (v2 session 2)
+scoring:
+  margin_choice:
+    # chosen by hand: every pre-2026-27 season whose files carry market-average closing odds (the odds used live)
+    odds: [AvgCH, AvgCD, AvgCA]
+    seasons: [2019-20, 2020-21, 2021-22, 2022-23, 2023-24, 2024-25, 2025-26]
+    # check only: Pinnacle closing odds, the odds of the back-test (odds_backtest)
+    check_odds: [PSCH, PSCD, PSCA]
+    check_seasons: [2014-15, 2015-16, 2016-17, 2017-18, 2018-19, 2019-20, 2020-21, 2021-22, 2022-23, 2023-24, 2024-25]
+    draws: 2000        # bootstrap draws for the differences; chosen by hand
+    level: 0.9         # interval level, as the odds back-test; chosen by hand
+    seed: 20261216
 
 # Dixon-Coles low-score correction, tested on the back-test (post-freeze, FIX_PROMPT session 4)
 dixon_coles:

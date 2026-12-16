@@ -1,0 +1,297 @@
+"""Scores for three-way forecasts, and the data-driven choice of margin method (v2 session 2).
+
+python -m pochettino_fit.scoring                  # docs/data/scoring.json (running forecast scores)
+python -m pochettino_fit.scoring --choose-margin  # docs/data/margin_choice.json (pre-2026-27 seasons only)
+
+Three scores, lower is better for each: Brier (squared error over the three outcomes), log score (minus the
+log chance given to what happened) and the ranked probability score (RPS), which respects the order home
+win < draw < away win, so a home-win forecast is punished less for a draw than for an away win.
+
+The margin method (proportional, power or Shin) is chosen once, by the mean log score of de-margined
+market-average closing odds over the big five leagues, seasons 2019-20 to 2025-26 (every season before
+2026-27 whose files carry those odds). No 2026-27 match is used. The choice goes into config.yaml by hand,
+with the scores, and a test checks the two agree.
+
+Published contests:
+- "frozen model vs market with later information": the forecast frozen on 2026-11-20 against closing odds
+  set days or weeks later, with injuries, line-ups and form the model never saw. Not a fair contest.
+- "live model refitted weekly vs closing odds": the fair contest; pending until the live simulator exists.
+
+Only averages are published for the market, never per-match market probabilities or odds.
+"""
+
+import argparse
+import json
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from pochettino_fit.config import ROOT, load_config
+
+SCORES = ("brier", "log_loss", "rps")
+FROZEN_LABEL = "frozen model vs market with later information"
+FAIR_LABEL = "live model refitted weekly vs closing odds"
+RESULT = ("win", "draw", "loss")
+
+
+# ---------- scores ----------
+def brier(p: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Multi-class Brier score per match (0 best, 2 worst)."""
+    p = np.asarray(p, float)
+    return np.sum((p - np.eye(3)[np.asarray(y)]) ** 2, axis=1)
+
+
+def log_loss(p: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Minus the log probability of what happened (lower is better)."""
+    p = np.asarray(p, float)
+    return -np.log(np.clip(p[np.arange(len(p)), np.asarray(y)], 1e-12, 1.0))
+
+
+def rps(p: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Ranked probability score per match: mean squared gap between cumulative forecast and outcome
+    over the first two of the three ordered outcomes (0 best, 1 worst)."""
+    p = np.asarray(p, float)
+    cp = np.cumsum(p, axis=1)[:, :2]
+    co = np.cumsum(np.eye(3)[np.asarray(y)], axis=1)[:, :2]
+    return np.mean((cp - co) ** 2, axis=1)
+
+
+FUNCS = {"brier": brier, "log_loss": log_loss, "rps": rps}
+
+
+def all_scores(p: np.ndarray, y: np.ndarray) -> dict[str, Any]:
+    return {"matches": len(y), **{k: float(f(p, y).mean()) for k, f in FUNCS.items()}}
+
+
+# ---------- margin method ----------
+def compare_margin_methods(d: pd.DataFrame, by: str | None = None) -> dict[str, Any]:
+    """Scores of each method's de-margined chances against results; the lowest mean log score wins."""
+    from pochettino_fit import market as M
+
+    odds = d[["o1", "o2", "o3"]].to_numpy(float)
+    y = M.outcome(d.hg.to_numpy(), d.ag.to_numpy())
+    probs = {m: M.devig(odds, m) for m in M.MARGIN_METHODS}
+    methods = {m: all_scores(p, y) for m, p in probs.items()}
+    out: dict[str, Any] = {
+        "matches": len(d),
+        "rule": "lowest mean log score",
+        "chosen": min(methods, key=lambda m: methods[m]["log_loss"]),
+        "methods": methods,
+    }
+    if by is not None:
+        out[f"by_{by}"] = {
+            str(g): {m: all_scores(p[ix], y[ix]) for m, p in probs.items()}
+            for g, ix in d.groupby(by).indices.items()
+        }
+    return out
+
+
+def paired_intervals(
+    d: pd.DataFrame, chosen: str, draws: int, seed: int, level: float
+) -> dict[str, dict[str, Any]]:
+    """Mean log score of each other method minus the chosen one, with a paired bootstrap interval over
+    matches (positive: the chosen method did better)."""
+    from pochettino_fit import market as M
+
+    odds = d[["o1", "o2", "o3"]].to_numpy(float)
+    y = M.outcome(d.hg.to_numpy(), d.ag.to_numpy())
+    base = log_loss(M.devig(odds, chosen), y)
+    rng, out = np.random.default_rng(seed), {}
+    idx = rng.integers(0, len(y), (draws, len(y)))
+    lo, hi = 100 * (1 - level) / 2, 100 * (1 + level) / 2
+    for m in M.MARGIN_METHODS:
+        if m == chosen:
+            continue
+        diff = log_loss(M.devig(odds, m), y) - base
+        boots = diff[idx].mean(axis=1)
+        out[m] = {
+            "log_loss_difference": float(diff.mean()),
+            "interval": np.percentile(boots, [lo, hi]).tolist(),
+        }
+    return out
+
+
+def odds_seasons(cfg: dict[str, Any], cols: list[str], seasons: list[str]) -> pd.DataFrame:
+    """Results and closing odds from the cached big-five season files (read only)."""
+    from pochettino_fit import market as M
+    from pochettino_fit import sources as S
+    from pochettino_fit.fetch import football_data_season_code
+
+    raw, parts = ROOT / cfg["paths"]["raw"] / "football_data", []
+    for season in seasons:
+        if season >= cfg["forecast"]["season"]:
+            raise ValueError(f"{season} is not before {cfg['forecast']['season']}: no tuning on live data")
+        for lg in S.BIG5:
+            o = M.load_odds(raw / f"{lg}_{football_data_season_code(season)}.csv", cols)
+            if o.empty:
+                raise ValueError(f"{lg} {season}: columns {cols} missing")
+            parts.append(o.assign(league=lg, season=season))
+    return pd.concat(parts, ignore_index=True)
+
+
+def with_margin(d: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Drop matches whose 1/odds sum to one or less (no margin to remove: a data error); return the count."""
+    ok = (1.0 / d[["o1", "o2", "o3"]]).sum(axis=1) > 1.0
+    return d[ok].reset_index(drop=True), int((~ok).sum())
+
+
+def choose_margin(cfg: dict[str, Any]) -> dict[str, Any]:
+    sc = cfg["scoring"]["margin_choice"]
+    main, dropped = with_margin(odds_seasons(cfg, sc["odds"], sc["seasons"]))
+    out = compare_margin_methods(main, by="league")
+    out["by_season"] = compare_margin_methods(main, by="season")["by_season"]
+    out["dropped_no_margin"] = dropped
+    out["versus_chosen"] = {
+        "what": f"other method minus the chosen one, mean log score per match; {sc['level']:.0%} paired "
+        "bootstrap interval over matches; positive means the chosen method did better",
+        **paired_intervals(main, out["chosen"], sc["draws"], sc["seed"], sc["level"]),
+    }
+    chk, dropped_chk = with_margin(odds_seasons(cfg, sc["check_odds"], sc["check_seasons"]))
+    check = compare_margin_methods(chk) | {"dropped_no_margin": dropped_chk}
+    return {
+        "what": "Which way of removing the bookmaker margin gives the best-scoring chances, on seasons "
+        "before 2026-27 only. Lower is better for every score.",
+        "odds": f"football-data.co.uk market-average closing 1X2 odds ({'/'.join(sc['odds'])}), "
+        "big five leagues",
+        "seasons": sc["seasons"],
+        **out,
+        "check": {
+            "odds": f"Pinnacle closing 1X2 odds ({'/'.join(sc['check_odds'])}), big five leagues",
+            "seasons": sc["check_seasons"],
+            **check,
+        },
+        "note": "Aggregate scores only; no odds or per-match probabilities are published.",
+    }
+
+
+# ---------- contests ----------
+def outcomes(rows: list[dict[str, Any]]) -> np.ndarray:
+    """United's view: 0 win, 1 draw, 2 loss (ordered, like home win, draw, away win)."""
+    return np.array(
+        [
+            0 if r["goals_for"] > r["goals_against"] else 1 if r["goals_for"] == r["goals_against"] else 2
+            for r in rows
+        ]
+    )
+
+
+def frozen_vs_market(
+    rows: list[dict[str, Any]], draws: int = 2000, seed: int = 20261216, level: float = 0.9
+) -> dict[str, Any]:
+    """Model and market scores on the tracked matches, and model minus market with a paired bootstrap
+    interval over matches (very wide while there are few matches)."""
+    base = {"label": FROZEN_LABEL, "matches": len(rows)}
+    note = (
+        "The frozen forecast was set on 2026-11-20; closing odds are set minutes before kick-off with team "
+        "news the model never saw. Differences are model minus market: positive means the market did better."
+    )
+    if not rows:
+        return base | {
+            "model": None,
+            "market": None,
+            "difference": None,
+            "difference_interval": None,
+            "note": note,
+        }
+    y = outcomes(rows)
+    pm, pk = np.array([r["model_p"] for r in rows]), np.array([r["market_p"] for r in rows])
+    idx = np.random.default_rng(seed).integers(0, len(y), (draws, len(y)))
+    lo, hi = 100 * (1 - level) / 2, 100 * (1 + level) / 2
+    diffs = {k: f(pm, y) - f(pk, y) for k, f in FUNCS.items()}
+    return base | {
+        "model": all_scores(pm, y),
+        "market": all_scores(pk, y),
+        "difference": {k: float(d.mean()) for k, d in diffs.items()},
+        "difference_interval": {
+            k: np.percentile(d[idx].mean(1), [lo, hi]).tolist() for k, d in diffs.items()
+        },
+        "interval": f"{level:.0%} paired bootstrap over matches",
+        "note": note,
+    }
+
+
+def model_per_match(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out = []
+    for r in rows:
+        gf, ga = r["goals_for"], r["goals_against"]
+        y = outcomes([r])
+        p = np.array([r["model_p"]])
+        out.append(
+            {
+                "date": r["date"],
+                "opponent": r["opponent"],
+                "venue": r["venue"],
+                "result": f"{RESULT[int(y[0])]} {gf}-{ga}",
+                **{k: float(f(p, y)[0]) for k, f in FUNCS.items()},
+            }
+        )
+    return out
+
+
+def build(
+    rows: list[dict[str, Any]], margin: dict[str, Any], boot: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    return {
+        "what": "Running scores of the frozen forecast and the betting market on United's league matches "
+        "since the freeze. Lower is better: Brier (0 to 2), log score (0 upwards), ranked probability score "
+        "(0 to 1; it treats a draw as closer to a win than a loss is).",
+        "margin_method": margin.get("chosen"),
+        "frozen_vs_market": frozen_vs_market(rows, **(boot or {})),
+        "fair_contest": {
+            "label": FAIR_LABEL,
+            "status": "pending",
+            "note": "Needs the live season simulation (v2 session 3), refitted before each round and scored "
+            "against closing odds on the same matches.",
+        },
+        "model_per_match": model_per_match(rows),
+    }
+
+
+def main() -> None:
+    from pochettino_fit.export import refresh_manifest
+    from pochettino_fit.market import rounded
+    from pochettino_fit.tracker import guarded_write
+
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "--choose-margin", action="store_true", help="score the margin methods on pre-2026-27 seasons"
+    )
+    a = p.parse_args()
+    cfg = load_config()
+    data, fdir = ROOT / cfg["paths"]["docs_data"], ROOT / cfg["paths"]["forecasts"]
+    if a.choose_margin:
+        out = choose_margin(cfg)
+        guarded_write(data / "margin_choice.json", rounded(out, 5), fdir)
+        for m, s in out["methods"].items():
+            print(
+                f"{m:>12}: log {s['log_loss']:.5f}  Brier {s['brier']:.5f}  "
+                f"RPS {s['rps']:.5f}  ({s['matches']})"
+            )
+        for m, s in out["check"]["methods"].items():
+            print(f"{'check ' + m:>18}: log {s['log_loss']:.5f}  ({s['matches']})")
+        print("chosen:", out["chosen"], "| config.yaml market.margin_method:", cfg["market"]["margin_method"])
+    else:
+        local = json.loads(
+            (ROOT / cfg["paths"]["processed"] / "market_local.json").read_text(encoding="utf-8")
+        )
+        margin = json.loads((data / "margin_choice.json").read_text(encoding="utf-8"))
+        if margin["chosen"] != cfg["market"]["margin_method"]:
+            raise ValueError("config.yaml market.margin_method differs from margin_choice.json")
+        mc = cfg["scoring"]["margin_choice"]
+        boot = {"draws": mc["draws"], "seed": mc["seed"], "level": mc["level"]}
+        out = rounded(build(local["matches"], margin, boot))
+        guarded_write(data / "scoring.json", out, fdir)
+        c = out["frozen_vs_market"]
+        if c["matches"]:
+            for who in ("model", "market"):
+                s = c[who]
+                print(
+                    f"{who:>6}: Brier {s['brier']:.3f}  log {s['log_loss']:.3f}  "
+                    f"RPS {s['rps']:.3f}  ({c['matches']})"
+                )
+    refresh_manifest(cfg)
+
+
+if __name__ == "__main__":
+    main()

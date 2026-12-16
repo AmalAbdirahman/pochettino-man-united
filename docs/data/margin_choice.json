@@ -1,0 +1,339 @@
+{
+  "what": "Which way of removing the bookmaker margin gives the best-scoring chances, on seasons before 2026-27 only. Lower is better for every score.",
+  "odds": "football-data.co.uk market-average closing 1X2 odds (AvgCH/AvgCD/AvgCA), big five leagues",
+  "seasons": [
+    "2019-20",
+    "2020-21",
+    "2021-22",
+    "2022-23",
+    "2023-24",
+    "2024-25",
+    "2025-26"
+  ],
+  "matches": 12458,
+  "rule": "lowest mean log score",
+  "chosen": "shin",
+  "methods": {
+    "proportional": {
+      "matches": 12458,
+      "brier": 0.57689,
+      "log_loss": 0.97057,
+      "rps": 0.19563
+    },
+    "power": {
+      "matches": 12458,
+      "brier": 0.57668,
+      "log_loss": 0.97024,
+      "rps": 0.19551
+    },
+    "shin": {
+      "matches": 12458,
+      "brier": 0.57669,
+      "log_loss": 0.97024,
+      "rps": 0.19553
+    }
+  },
+  "by_league": {
+    "ENG": {
+      "proportional": {
+        "matches": 2660,
+        "brier": 0.57168,
+        "log_loss": 0.96388,
+        "rps": 0.19676
+      },
+      "power": {
+        "matches": 2660,
+        "brier": 0.57177,
+        "log_loss": 0.96404,
+        "rps": 0.19679
+      },
+      "shin": {
+        "matches": 2660,
+        "brier": 0.5717,
+        "log_loss": 0.96393,
+        "rps": 0.19676
+      }
+    },
+    "ESP": {
+      "proportional": {
+        "matches": 2659,
+        "brier": 0.57652,
+        "log_loss": 0.9699,
+        "rps": 0.19239
+      },
+      "power": {
+        "matches": 2659,
+        "brier": 0.5758,
+        "log_loss": 0.96885,
+        "rps": 0.19207
+      },
+      "shin": {
+        "matches": 2659,
+        "brier": 0.57598,
+        "log_loss": 0.96909,
+        "rps": 0.19214
+      }
+    },
+    "FRA": {
+      "proportional": {
+        "matches": 2337,
+        "brier": 0.58725,
+        "log_loss": 0.98503,
+        "rps": 0.20186
+      },
+      "power": {
+        "matches": 2337,
+        "brier": 0.5872,
+        "log_loss": 0.98479,
+        "rps": 0.20185
+      },
+      "shin": {
+        "matches": 2337,
+        "brier": 0.58716,
+        "log_loss": 0.98477,
+        "rps": 0.20183
+      }
+    },
+    "GER": {
+      "proportional": {
+        "matches": 2142,
+        "brier": 0.57866,
+        "log_loss": 0.97403,
+        "rps": 0.19771
+      },
+      "power": {
+        "matches": 2142,
+        "brier": 0.57878,
+        "log_loss": 0.97441,
+        "rps": 0.19771
+      },
+      "shin": {
+        "matches": 2142,
+        "brier": 0.57869,
+        "log_loss": 0.9742,
+        "rps": 0.19769
+      }
+    },
+    "ITA": {
+      "proportional": {
+        "matches": 2660,
+        "brier": 0.57196,
+        "log_loss": 0.96246,
+        "rps": 0.1906
+      },
+      "power": {
+        "matches": 2660,
+        "brier": 0.57153,
+        "log_loss": 0.9617,
+        "rps": 0.19036
+      },
+      "shin": {
+        "matches": 2660,
+        "brier": 0.57157,
+        "log_loss": 0.96175,
+        "rps": 0.1904
+      }
+    }
+  },
+  "by_season": {
+    "2019-20": {
+      "proportional": {
+        "matches": 1725,
+        "brier": 0.57829,
+        "log_loss": 0.97316,
+        "rps": 0.19873
+      },
+      "power": {
+        "matches": 1725,
+        "brier": 0.57836,
+        "log_loss": 0.97353,
+        "rps": 0.19877
+      },
+      "shin": {
+        "matches": 1725,
+        "brier": 0.57828,
+        "log_loss": 0.97334,
+        "rps": 0.19874
+      }
+    },
+    "2020-21": {
+      "proportional": {
+        "matches": 1826,
+        "brier": 0.57975,
+        "log_loss": 0.97717,
+        "rps": 0.19693
+      },
+      "power": {
+        "matches": 1826,
+        "brier": 0.5796,
+        "log_loss": 0.97737,
+        "rps": 0.19688
+      },
+      "shin": {
+        "matches": 1826,
+        "brier": 0.57962,
+        "log_loss": 0.97729,
+        "rps": 0.19687
+      }
+    },
+    "2021-22": {
+      "proportional": {
+        "matches": 1826,
+        "brier": 0.5801,
+        "log_loss": 0.97552,
+        "rps": 0.19612
+      },
+      "power": {
+        "matches": 1826,
+        "brier": 0.58021,
+        "log_loss": 0.97578,
+        "rps": 0.19615
+      },
+      "shin": {
+        "matches": 1826,
+        "brier": 0.58013,
+        "log_loss": 0.97567,
+        "rps": 0.19612
+      }
+    },
+    "2022-23": {
+      "proportional": {
+        "matches": 1826,
+        "brier": 0.58059,
+        "log_loss": 0.97564,
+        "rps": 0.19914
+      },
+      "power": {
+        "matches": 1826,
+        "brier": 0.5804,
+        "log_loss": 0.97529,
+        "rps": 0.19904
+      },
+      "shin": {
+        "matches": 1826,
+        "brier": 0.58041,
+        "log_loss": 0.9753,
+        "rps": 0.19905
+      }
+    },
+    "2023-24": {
+      "proportional": {
+        "matches": 1752,
+        "brier": 0.56613,
+        "log_loss": 0.95331,
+        "rps": 0.18722
+      },
+      "power": {
+        "matches": 1752,
+        "brier": 0.56554,
+        "log_loss": 0.95214,
+        "rps": 0.18684
+      },
+      "shin": {
+        "matches": 1752,
+        "brier": 0.56563,
+        "log_loss": 0.95226,
+        "rps": 0.18692
+      }
+    },
+    "2024-25": {
+      "proportional": {
+        "matches": 1752,
+        "brier": 0.57071,
+        "log_loss": 0.96076,
+        "rps": 0.1935
+      },
+      "power": {
+        "matches": 1752,
+        "brier": 0.57038,
+        "log_loss": 0.96001,
+        "rps": 0.19334
+      },
+      "shin": {
+        "matches": 1752,
+        "brier": 0.57043,
+        "log_loss": 0.96014,
+        "rps": 0.19337
+      }
+    },
+    "2025-26": {
+      "proportional": {
+        "matches": 1751,
+        "brier": 0.58229,
+        "log_loss": 0.97779,
+        "rps": 0.19762
+      },
+      "power": {
+        "matches": 1751,
+        "brier": 0.58185,
+        "log_loss": 0.97688,
+        "rps": 0.1974
+      },
+      "shin": {
+        "matches": 1751,
+        "brier": 0.58192,
+        "log_loss": 0.977,
+        "rps": 0.19743
+      }
+    }
+  },
+  "dropped_no_margin": 1,
+  "versus_chosen": {
+    "what": "other method minus the chosen one, mean log score per match; 90% paired bootstrap interval over matches; positive means the chosen method did better",
+    "proportional": {
+      "log_loss_difference": 0.00033,
+      "interval": [
+        3e-05,
+        0.00061
+      ]
+    },
+    "power": {
+      "log_loss_difference": 0.0,
+      "interval": [
+        -0.00014,
+        0.00015
+      ]
+    }
+  },
+  "check": {
+    "odds": "Pinnacle closing 1X2 odds (PSCH/PSCD/PSCA), big five leagues",
+    "seasons": [
+      "2014-15",
+      "2015-16",
+      "2016-17",
+      "2017-18",
+      "2018-19",
+      "2019-20",
+      "2020-21",
+      "2021-22",
+      "2022-23",
+      "2023-24",
+      "2024-25"
+    ],
+    "matches": 19835,
+    "rule": "lowest mean log score",
+    "chosen": "power",
+    "methods": {
+      "proportional": {
+        "matches": 19835,
+        "brier": 0.57257,
+        "log_loss": 0.96397,
+        "rps": 0.19394
+      },
+      "power": {
+        "matches": 19835,
+        "brier": 0.57249,
+        "log_loss": 0.96385,
+        "rps": 0.1939
+      },
+      "shin": {
+        "matches": 19835,
+        "brier": 0.57249,
+        "log_loss": 0.96385,
+        "rps": 0.19391
+      }
+    },
+    "dropped_no_margin": 0
+  },
+  "note": "Aggregate scores only; no odds or per-match probabilities are published."
+}

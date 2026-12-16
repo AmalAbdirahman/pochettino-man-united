@@ -1,0 +1,47 @@
+{
+  "what": "cost of a flat penalty rate in the tracker's npxG difference, 2025-26 Premier League",
+  "data": "Opta team xG (FPL); penalty attempts = Transfermarkt penalty goals + FPL misses; red-card matches excluded",
+  "matches": 379,
+  "pen_xg": 0.79,
+  "sigma": 0.9843877308025807,
+  "predictive_sd": 1.0630576856692253,
+  "prior_sd": 0.22724885423499622,
+  "match_level": {
+    "team_matches": 758,
+    "team_matches_with_penalty_share": 0.18469656992084432,
+    "error_sd": 0.3537645267256073,
+    "error_abs_max": 1.58,
+    "interval_checks": 758,
+    "interval_flips": 39,
+    "interval_flip_share": 0.051451187335092345
+  },
+  "effect_shift_by_block": [
+    {
+      "block_matches": 5,
+      "blocks": 140,
+      "posterior_sd": 0.20193193949214877,
+      "median_abs": 0.03324334679474474,
+      "p90_abs": 0.06648669358948948,
+      "max_abs": 0.13297338717897897,
+      "max_abs_in_posterior_sd": 0.6585059674730112
+    },
+    {
+      "block_matches": 10,
+      "blocks": 60,
+      "posterior_sd": 0.18354408463487434,
+      "median_abs": 0.027464739984952004,
+      "p90_abs": 0.057675953968399245,
+      "max_abs": 0.10985895993980802,
+      "max_abs_in_posterior_sd": 0.5985426343668404
+    },
+    {
+      "block_matches": 19,
+      "blocks": 38,
+      "posterior_sd": 0.16018664825895865,
+      "median_abs": 0.03137896355345725,
+      "p90_abs": 0.0627579271069145,
+      "max_abs": 0.0627579271069145,
+      "max_abs_in_posterior_sd": 0.39178001281017927
+    }
+  ]
+}

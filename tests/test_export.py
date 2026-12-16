@@ -41,3 +41,13 @@ def test_build_steps_refresh_the_manifest() -> None:
     for step in ("style", "summary", "spread", "backtest", "tracker"):
         src = (ROOT / "src" / "pochettino_fit" / f"{step}.py").read_text(encoding="utf-8")
         assert "refresh_manifest(" in src, step
+
+
+def test_only_changes_outside_page_data_count_as_uncommitted() -> None:
+    """Porcelain lines start with a two-letter status; a leading space must not shift the path."""
+    from pochettino_fit.export import code_changed
+
+    assert not code_changed(" M docs/data/manifest.json\n?? docs/data/scoring.json")
+    assert not code_changed("")
+    assert code_changed(" M docs/data/manifest.json\n M src/pochettino_fit/market.py")
+    assert code_changed(" M config.yaml")

@@ -221,3 +221,12 @@ Back-test on Pinnacle closing odds (`odds_backtest.json`): market log score 0.96
 Effect on the frozen forecast: none. `docs/forecasts/2026-11-20.json`, its inputs and the code that produced it
 are unchanged. Only the market benchmark and the page text changed; the style fit was not refitted.
 
+## 2026-12-16: manifest's "uncommitted changes" flag fixed (v2 session 2)
+
+What changed: `export.py` read `git status --porcelain` with the leading space of the first line stripped, so a
+change to `docs/data/manifest.json` alone was read as a change outside `docs/data/`, and the page footer said
+"plus uncommitted changes" when the code matched the commit (for example the published manifest at 0eb8177).
+The flag now counts only changes outside `docs/data/`.
+
+Effect on the frozen forecast: none. Only the page footer's flag changes.
+

@@ -51,12 +51,18 @@ def git(*args: str) -> str:
     return r.stdout.strip()
 
 
+def code_changed(porcelain: str) -> bool:
+    """True if `git status --porcelain` lists a change outside docs/data/ (the build's own output).
+    Each line is a two-letter status, a space, then the path; leading spaces are part of the status."""
+    return any(line[3:] and not line[3:].startswith("docs/data/") for line in porcelain.splitlines())
+
+
 def refresh_manifest(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = cfg or load_config()
     data = ROOT / cfg["paths"]["docs_data"]
-    changed = git("status", "--porcelain").splitlines()
     # the page data is the build's output; only changes elsewhere mean the code differs from the commit
-    dirty = any(not line[3:].startswith("docs/data/") for line in changed)
+    status = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout
+    dirty = code_changed(status)
     out = {
         **manifest(ROOT / cfg["paths"]["forecasts"], data),
         "built_from_commit": git("rev-parse", "--short", "HEAD"),

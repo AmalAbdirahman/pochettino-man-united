@@ -666,6 +666,13 @@
       "p_improves": 0.926
     }
   },
+  "chance_baseline": {
+    "metrics": 12,
+    "level": 0.8,
+    "clear": 2,
+    "expected_by_chance": 2.4,
+    "note": "2 of 12 predicted changes have an 80% interval that excludes zero; with 12 metrics, about 2.4 would do so by chance alone even if nothing changed (the metrics are correlated, so the chance count varies more than that average suggests)."
+  },
   "distance": {
     "metrics": [
       "shots_for",

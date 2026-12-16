@@ -117,3 +117,18 @@ def test_style_model_recovers_manager_effects() -> None:
     est = p["theta"].mean(0) * d.scale
     truth = theta[[int(m[1:]) for m in d.managers]]
     assert np.corrcoef(est, truth)[0, 1] > 0.6
+
+
+def test_chance_baseline_counts_clear_metrics_against_chance() -> None:
+    """With 12 metrics and 80% intervals, about 12 x 0.2 = 2.4 would exclude zero by chance alone."""
+    from pochettino_fit.style import chance_baseline
+
+    def m(lo: float, hi: float) -> dict:
+        return {"delta_sd_units": {"interval": [lo, hi]}}
+
+    metrics = {f"m{i}": m(-0.1, 0.1) for i in range(10)} | {"a": m(0.05, 0.3), "b": m(-0.4, -0.01)}
+    out = chance_baseline(metrics, 0.8)
+    assert out["metrics"] == 12
+    assert out["clear"] == 2
+    assert out["expected_by_chance"] == pytest.approx(2.4)
+    assert "2.4" in out["note"] and "2 of 12" in out["note"]

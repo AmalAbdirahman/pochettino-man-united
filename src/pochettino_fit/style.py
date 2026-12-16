@@ -207,6 +207,28 @@ def plain_english(res: dict[str, Any], cfg: dict[str, Any]) -> list[str]:
     return out
 
 
+def chance_baseline(metrics: dict[str, Any], lv: float) -> dict[str, Any]:
+    """How many predicted changes exclude zero, against how many would by chance if none were real."""
+    n = len(metrics)
+    clear = sum(
+        1
+        for m in metrics.values()
+        if m["delta_sd_units"]["interval"][0] > 0 or m["delta_sd_units"]["interval"][1] < 0
+    )
+    expected = round(n * (1 - lv), 4)
+    pc = f"{lv:.0%}"
+    article = "an" if pc.startswith(("8", "11", "18")) else "a"
+    return {
+        "metrics": n,
+        "level": lv,
+        "clear": clear,
+        "expected_by_chance": expected,
+        "note": f"{clear} of {n} predicted changes have {article} {pc} interval that excludes zero; "
+        f"with {n} metrics, about {expected:.1f} would do so by chance alone even if nothing changed "
+        "(the metrics are correlated, so the chance count varies more than that average suggests).",
+    }
+
+
 def summarise(cfg: dict[str, Any]) -> dict[str, Any]:
     sc, fc = cfg["style"], cfg["fit"]
     lv = sc["interval"]
@@ -228,6 +250,7 @@ def summarise(cfg: dict[str, Any]) -> dict[str, Any]:
         },
         "metrics": {m.name: metric_summary(fs[m.name], m, lv, sc["min_matches_percentile"]) for m in METRICS},
     }
+    res["chance_baseline"] = chance_baseline(res["metrics"], lv)
     res["distance"] = distance(fs, t, sc["distance_metrics"], cfg, lv)
     res["weakness_check"] = {n: res["metrics"][n] for n in sc["weakness"]}
     res["limits"] = sc["limits"]

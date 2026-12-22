@@ -3,36 +3,36 @@
   "margin_method": "shin",
   "frozen_vs_market": {
     "label": "frozen model vs market with later information",
-    "matches": 5,
+    "matches": 6,
     "model": {
-      "matches": 5,
-      "brier": 0.535,
-      "log_loss": 0.8899,
-      "rps": 0.246
+      "matches": 6,
+      "brier": 0.479,
+      "log_loss": 0.8169,
+      "rps": 0.2183
     },
     "market": {
-      "matches": 5,
-      "brier": 0.5021,
-      "log_loss": 0.8619,
-      "rps": 0.2222
+      "matches": 6,
+      "brier": 0.4419,
+      "log_loss": 0.7789,
+      "rps": 0.1945
     },
     "difference": {
-      "brier": 0.0328,
-      "log_loss": 0.028,
+      "brier": 0.0371,
+      "log_loss": 0.038,
       "rps": 0.0238
     },
     "difference_interval": {
       "brier": [
-        0.002,
-        0.0616
+        0.0096,
+        0.0633
       ],
       "log_loss": [
-        -0.0149,
-        0.0695
+        -0.0032,
+        0.0737
       ],
       "rps": [
-        0.0078,
-        0.0393
+        0.0105,
+        0.0362
       ]
     },
     "interval": "90% paired bootstrap over matches",
@@ -88,6 +88,15 @@
       "brier": 0.7132,
       "log_loss": 1.1155,
       "rps": 0.3359
+    },
+    {
+      "date": "2026-12-20",
+      "opponent": "Arsenal FC",
+      "venue": "away",
+      "result": "loss 2-3",
+      "brier": 0.1991,
+      "log_loss": 0.4522,
+      "rps": 0.0796
     }
   ]
 }

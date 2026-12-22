@@ -136,18 +136,45 @@
       "inside_interval": true,
       "red_card": false,
       "npxg_basis": "estimated"
+    },
+    {
+      "gameweek": 16,
+      "opponent": "Arsenal FC",
+      "venue": "away",
+      "goals_for": 2,
+      "goals_against": 3,
+      "points": 0,
+      "expected_points": 0.69225,
+      "p_win_draw_loss": [
+        0.16425,
+        0.1995,
+        0.63625
+      ],
+      "forecast_npxg_diff_mean": -1.192182089414583,
+      "frozen_expected_npxg_diff_interval": [
+        -1.695203591402321,
+        -0.7177489867874364
+      ],
+      "predictive_npxg_diff_interval": [
+        -2.545085162576182,
+        0.1607209837470165
+      ],
+      "interval": 0.8,
+      "inside_interval": false,
+      "red_card": false,
+      "npxg_basis": "estimated"
     }
   ],
-  "effect_through_match": 5,
+  "effect_through_match": 6,
   "effect": {
-    "matches": 4,
-    "mean": 0.009137507218423678,
-    "sd": 0.2063195767840832,
+    "matches": 5,
+    "mean": 0.12970290044508823,
+    "sd": 0.20193193949214877,
     "80": [
-      -0.25527166941171753,
-      0.27354668384856484
+      -0.12908329274453254,
+      0.38848909363470896
     ],
-    "p_positive": 0.5176626313903557,
+    "p_positive": 0.7396640328799978,
     "prior_mean": 0.03344429789985401,
     "prior_sd": 0.22724885423499622,
     "sigma": 0.9843877308025807,
@@ -155,32 +182,32 @@
     "red_card_matches_left_out": 1
   },
   "effect_with_red_cards": {
-    "matches": 5,
-    "mean": -0.11946542374992404,
-    "sd": 0.20193193949214877,
+    "matches": 6,
+    "mean": 0.0014245328704963558,
+    "sd": 0.1978128259985213,
     "80": [
-      -0.3782516169395448,
-      0.13932076943969673
+      -0.2520828039727102,
+      0.25493186971370296
     ],
-    "p_positive": 0.27705511012310013,
+    "p_positive": 0.5028729253370225,
     "prior_mean": 0.03344429789985401,
     "prior_sd": 0.22724885423499622,
     "sigma": 0.9843877308025807,
     "method": "normal update between refits (methods section 7)"
   },
   "cumulative_points": {
-    "matches": 5,
+    "matches": 6,
     "actual": 3,
-    "forecast_median": 8.0,
-    "forecast_mean": 7.858,
-    "pit": 0.0635,
+    "forecast_median": 9.0,
+    "forecast_mean": 8.585,
+    "pit": 0.047,
     "50": [
       6.0,
-      10.0
+      11.0
     ],
     "80": [
       4.0,
-      12.0
+      13.0
     ],
     "inside_80": false
   },
@@ -264,9 +291,25 @@
         12.0
       ],
       "inside_80": false
+    },
+    {
+      "matches": 6,
+      "actual": 3,
+      "forecast_median": 9.0,
+      "forecast_mean": 8.585,
+      "pit": 0.047,
+      "50": [
+        6.0,
+        11.0
+      ],
+      "80": [
+        4.0,
+        13.0
+      ],
+      "inside_80": false
     }
   ],
-  "inside_interval_share": 0.8,
+  "inside_interval_share": 0.6666666666666666,
   "publication": "derived_only",
   "note": "Per-match xG values (football-data.co.uk) are kept local. This file holds results, the frozen bands and our own model outputs only. npxG = football-data xG minus 0.79 per penalty attempt; 'estimated' marks a match with no penalty record (flat penalty rate)."
 }

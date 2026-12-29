@@ -163,18 +163,45 @@
       "inside_interval": false,
       "red_card": false,
       "npxg_basis": "estimated"
+    },
+    {
+      "gameweek": 17,
+      "opponent": "Nottingham Forest",
+      "venue": "home",
+      "goals_for": 2,
+      "goals_against": 0,
+      "points": 3,
+      "expected_points": 1.60625,
+      "p_win_draw_loss": [
+        0.4545,
+        0.24275,
+        0.30275
+      ],
+      "forecast_npxg_diff_mean": 0.3609788849814661,
+      "frozen_expected_npxg_diff_interval": [
+        -0.12352135560976985,
+        0.855249762627555
+      ],
+      "predictive_npxg_diff_interval": [
+        -0.9921621183227998,
+        1.714119888285732
+      ],
+      "interval": 0.8,
+      "inside_interval": true,
+      "red_card": false,
+      "npxg_basis": "estimated"
     }
   ],
-  "effect_through_match": 6,
+  "effect_through_match": 7,
   "effect": {
-    "matches": 5,
-    "mean": 0.12970290044508823,
-    "sd": 0.20193193949214877,
+    "matches": 6,
+    "mean": 0.09300548450985696,
+    "sd": 0.1978128259985213,
     "80": [
-      -0.12908329274453254,
-      0.38848909363470896
+      -0.16050185233334963,
+      0.34651282135306355
     ],
-    "p_positive": 0.7396640328799978,
+    "p_positive": 0.6808829067094594,
     "prior_mean": 0.03344429789985401,
     "prior_sd": 0.22724885423499622,
     "sigma": 0.9843877308025807,
@@ -182,34 +209,34 @@
     "red_card_matches_left_out": 1
   },
   "effect_with_red_cards": {
-    "matches": 6,
-    "mean": 0.0014245328704963558,
-    "sd": 0.1978128259985213,
+    "matches": 7,
+    "mean": -0.028869576130721504,
+    "sd": 0.1939359188375347,
     "80": [
-      -0.2520828039727102,
-      0.25493186971370296
+      -0.2774084565322947,
+      0.21966930427085166
     ],
-    "p_positive": 0.5028729253370225,
+    "p_positive": 0.4408314924432165,
     "prior_mean": 0.03344429789985401,
     "prior_sd": 0.22724885423499622,
     "sigma": 0.9843877308025807,
     "method": "normal update between refits (methods section 7)"
   },
   "cumulative_points": {
-    "matches": 6,
-    "actual": 3,
-    "forecast_median": 9.0,
-    "forecast_mean": 8.585,
-    "pit": 0.047,
+    "matches": 7,
+    "actual": 6,
+    "forecast_median": 10.0,
+    "forecast_mean": 10.226,
+    "pit": 0.13,
     "50": [
-      6.0,
-      11.0
-    ],
-    "80": [
-      4.0,
+      8.0,
       13.0
     ],
-    "inside_80": false
+    "80": [
+      5.0,
+      15.0
+    ],
+    "inside_80": true
   },
   "cumulative_by_match": [
     {
@@ -307,9 +334,25 @@
         13.0
       ],
       "inside_80": false
+    },
+    {
+      "matches": 7,
+      "actual": 6,
+      "forecast_median": 10.0,
+      "forecast_mean": 10.226,
+      "pit": 0.13,
+      "50": [
+        8.0,
+        13.0
+      ],
+      "80": [
+        5.0,
+        15.0
+      ],
+      "inside_80": true
     }
   ],
-  "inside_interval_share": 0.6666666666666666,
+  "inside_interval_share": 0.7142857142857143,
   "publication": "derived_only",
   "note": "Per-match xG values (football-data.co.uk) are kept local. This file holds results, the frozen bands and our own model outputs only. npxG = football-data xG minus 0.79 per penalty attempt; 'estimated' marks a match with no penalty record (flat penalty rate)."
 }

@@ -3,36 +3,36 @@
   "margin_method": "shin",
   "frozen_vs_market": {
     "label": "frozen model vs market with later information",
-    "matches": 6,
+    "matches": 7,
     "model": {
-      "matches": 6,
-      "brier": 0.479,
-      "log_loss": 0.8169,
-      "rps": 0.2183
+      "matches": 7,
+      "brier": 0.4746,
+      "log_loss": 0.8129,
+      "rps": 0.2149
     },
     "market": {
-      "matches": 6,
-      "brier": 0.4419,
-      "log_loss": 0.7789,
-      "rps": 0.1945
+      "matches": 7,
+      "brier": 0.4341,
+      "log_loss": 0.769,
+      "rps": 0.19
     },
     "difference": {
-      "brier": 0.0371,
-      "log_loss": 0.038,
-      "rps": 0.0238
+      "brier": 0.0405,
+      "log_loss": 0.0439,
+      "rps": 0.0249
     },
     "difference_interval": {
       "brier": [
-        0.0096,
-        0.0633
+        0.0154,
+        0.0621
       ],
       "log_loss": [
-        -0.0032,
-        0.0737
+        0.0064,
+        0.0742
       ],
       "rps": [
-        0.0105,
-        0.0362
+        0.0132,
+        0.0355
       ]
     },
     "interval": "90% paired bootstrap over matches",
@@ -97,6 +97,15 @@
       "brier": 0.1991,
       "log_loss": 0.4522,
       "rps": 0.0796
+    },
+    {
+      "date": "2026-12-27",
+      "opponent": "Nottingham Forest",
+      "venue": "home",
+      "result": "win 2-0",
+      "brier": 0.4482,
+      "log_loss": 0.7886,
+      "rps": 0.1946
     }
   ]
 }

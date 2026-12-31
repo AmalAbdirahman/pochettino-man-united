@@ -26,8 +26,8 @@ Static copy of the page's generated summary, copied on 2026-12-04 (style line's 
 they ever disagree, the files win. `tests/test_readme_summary.py` checks every figure here against them.
 
 <!-- tracker-line: rewritten by python -m pochettino_fit.tracker -->
-- Since the freeze: 6 points from 7 league matches, against a frozen 80% band of 5 to 15: inside the band.
-  (Tracker `docs/data/tracker.json`, copied 2026-12-29, after Nottingham Forest home.)
+- Since the freeze: 9 points from 8 league matches, against a frozen 80% band of 7 to 17: inside the band.
+  (Tracker `docs/data/tracker.json`, copied 2026-12-31, after Sunderland AFC home.)
 <!-- /tracker-line -->
 - Compared with an average new coach, Pochettino adds an estimated +0.6 points over the rest of the season
   (80% range −5 to +6), which cannot be told apart from zero.

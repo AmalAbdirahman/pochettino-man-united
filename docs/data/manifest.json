@@ -14,6 +14,6 @@
     "scoring": "data/scoring.json",
     "margin_choice": "data/margin_choice.json"
   },
-  "built_from_commit": "a8ba710",
+  "built_from_commit": "2a29576",
   "uncommitted_changes": true
 }

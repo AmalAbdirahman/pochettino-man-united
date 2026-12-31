@@ -190,18 +190,45 @@
       "inside_interval": true,
       "red_card": false,
       "npxg_basis": "estimated"
+    },
+    {
+      "gameweek": 18,
+      "opponent": "Sunderland AFC",
+      "venue": "home",
+      "goals_for": 2,
+      "goals_against": 0,
+      "points": 3,
+      "expected_points": 1.82675,
+      "p_win_draw_loss": [
+        0.536,
+        0.21875,
+        0.24525
+      ],
+      "forecast_npxg_diff_mean": 0.7202315299880382,
+      "frozen_expected_npxg_diff_interval": [
+        0.19771839069032873,
+        1.2434492192959656
+      ],
+      "predictive_npxg_diff_interval": [
+        -0.6453747788811937,
+        2.08583783885727
+      ],
+      "interval": 0.8,
+      "inside_interval": true,
+      "red_card": false,
+      "npxg_basis": "estimated"
     }
   ],
-  "effect_through_match": 7,
+  "effect_through_match": 8,
   "effect": {
-    "matches": 6,
-    "mean": 0.09300548450985696,
-    "sd": 0.1978128259985213,
+    "matches": 7,
+    "mean": 0.11361479039010602,
+    "sd": 0.1939359188375347,
     "80": [
-      -0.16050185233334963,
-      0.34651282135306355
+      -0.13492409001146713,
+      0.36215367079167915
     ],
-    "p_positive": 0.6808829067094594,
+    "p_positive": 0.7210073909873602,
     "prior_mean": 0.03344429789985401,
     "prior_sd": 0.22724885423499622,
     "sigma": 0.9843877308025807,
@@ -209,32 +236,32 @@
     "red_card_matches_left_out": 1
   },
   "effect_with_red_cards": {
-    "matches": 7,
-    "mean": -0.028869576130721504,
-    "sd": 0.1939359188375347,
+    "matches": 8,
+    "mean": -0.004476636506381484,
+    "sd": 0.1902783755740819,
     "80": [
-      -0.2774084565322947,
-      0.21966930427085166
+      -0.24832818661262956,
+      0.23937491359986662
     ],
-    "p_positive": 0.4408314924432165,
+    "p_positive": 0.49061504056425714,
     "prior_mean": 0.03344429789985401,
     "prior_sd": 0.22724885423499622,
     "sigma": 0.9843877308025807,
     "method": "normal update between refits (methods section 7)"
   },
   "cumulative_points": {
-    "matches": 7,
-    "actual": 6,
-    "forecast_median": 10.0,
-    "forecast_mean": 10.226,
-    "pit": 0.13,
+    "matches": 8,
+    "actual": 9,
+    "forecast_median": 12.0,
+    "forecast_mean": 12.079,
+    "pit": 0.2155,
     "50": [
-      8.0,
-      13.0
+      10.0,
+      15.0
     ],
     "80": [
-      5.0,
-      15.0
+      7.0,
+      17.0
     ],
     "inside_80": true
   },
@@ -350,9 +377,25 @@
         15.0
       ],
       "inside_80": true
+    },
+    {
+      "matches": 8,
+      "actual": 9,
+      "forecast_median": 12.0,
+      "forecast_mean": 12.079,
+      "pit": 0.2155,
+      "50": [
+        10.0,
+        15.0
+      ],
+      "80": [
+        7.0,
+        17.0
+      ],
+      "inside_80": true
     }
   ],
-  "inside_interval_share": 0.7142857142857143,
+  "inside_interval_share": 0.75,
   "publication": "derived_only",
   "note": "Per-match xG values (football-data.co.uk) are kept local. This file holds results, the frozen bands and our own model outputs only. npxG = football-data xG minus 0.79 per penalty attempt; 'estimated' marks a match with no penalty record (flat penalty rate)."
 }

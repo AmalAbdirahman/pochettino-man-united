@@ -30,21 +30,21 @@
       }
     },
     "latest": {
-      "odds_before": "2026-12-28",
-      "odds_matches_used": 550,
-      "points_so_far": 14.0,
-      "remaining": 21,
-      "expected_points_remaining": 33.5289,
+      "odds_before": "2026-12-31",
+      "odds_matches_used": 560,
+      "points_so_far": 17.0,
+      "remaining": 20,
+      "expected_points_remaining": 31.5485,
       "final_points": {
-        "mean": 47.5289,
-        "median": 48.0,
+        "mean": 48.5485,
+        "median": 49.0,
         "50": [
-          44.0,
-          51.0
+          45.0,
+          52.0
         ],
         "80": [
-          40.0,
-          55.0
+          41.0,
+          56.0
         ]
       }
     }
@@ -107,6 +107,15 @@
     {
       "date": "2026-12-27",
       "opponent": "Nottingham Forest",
+      "venue": "home",
+      "goals_for": 2,
+      "goals_against": 0,
+      "points": 3,
+      "better_log_score": "market"
+    },
+    {
+      "date": "2026-12-30",
+      "opponent": "Sunderland AFC",
       "venue": "home",
       "goals_for": 2,
       "goals_against": 0,
@@ -177,6 +186,15 @@
       "market_log_loss": 0.769,
       "market_check_brier": 0.4414,
       "market_check_log_loss": 0.7799
+    },
+    {
+      "matches": 8,
+      "model_brier": 0.4557,
+      "model_log_loss": 0.7892,
+      "market_brier": 0.4034,
+      "market_log_loss": 0.7273,
+      "market_check_brier": 0.4115,
+      "market_check_log_loss": 0.7393
     }
   ],
   "note": "Derived from football-data.co.uk closing odds; no odds or per-match market probabilities are published. The market band covers match outcomes only (no rating uncertainty), so it is narrower than the frozen band, which also carries the model's parameter uncertainty."

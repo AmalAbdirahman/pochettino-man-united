@@ -3,36 +3,36 @@
   "margin_method": "shin",
   "frozen_vs_market": {
     "label": "frozen model vs market with later information",
-    "matches": 7,
+    "matches": 8,
     "model": {
-      "matches": 7,
-      "brier": 0.4746,
-      "log_loss": 0.8129,
-      "rps": 0.2149
+      "matches": 8,
+      "brier": 0.4557,
+      "log_loss": 0.7892,
+      "rps": 0.2052
     },
     "market": {
-      "matches": 7,
-      "brier": 0.4341,
-      "log_loss": 0.769,
-      "rps": 0.19
+      "matches": 8,
+      "brier": 0.4034,
+      "log_loss": 0.7273,
+      "rps": 0.1753
     },
     "difference": {
-      "brier": 0.0405,
-      "log_loss": 0.0439,
-      "rps": 0.0249
+      "brier": 0.0523,
+      "log_loss": 0.062,
+      "rps": 0.0299
     },
     "difference_interval": {
       "brier": [
-        0.0154,
-        0.0621
+        0.0244,
+        0.0805
       ],
       "log_loss": [
-        0.0064,
-        0.0742
+        0.0209,
+        0.1056
       ],
       "rps": [
-        0.0132,
-        0.0355
+        0.0172,
+        0.0423
       ]
     },
     "interval": "90% paired bootstrap over matches",
@@ -106,6 +106,15 @@
       "brier": 0.4482,
       "log_loss": 0.7886,
       "rps": 0.1946
+    },
+    {
+      "date": "2026-12-30",
+      "opponent": "Sunderland AFC",
+      "venue": "home",
+      "result": "win 2-0",
+      "brier": 0.3233,
+      "log_loss": 0.6236,
+      "rps": 0.1377
     }
   ]
 }

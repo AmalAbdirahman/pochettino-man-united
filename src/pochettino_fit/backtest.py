@@ -21,6 +21,7 @@ from pochettino_fit import season_sim as sim
 from pochettino_fit.config import ROOT, load_config
 from pochettino_fit.strength_model import fit_strength, recency
 
+SUMMARY = ("coverage50", "coverage80", "fair_coverage50", "fair_coverage80", "mean_log_score", "mean_crps")
 MODELS = {
     "xg_shock_cal": (True, True),
     "xg_cal": (False, True),
@@ -62,6 +63,17 @@ def appointments(m: pd.DataFrame, min_before: int, min_after: int) -> pd.DataFra
 def interval_covers(x: np.ndarray, y: float, level: float) -> bool:
     lo, hi = np.quantile(x, [(1 - level) / 2, (1 + level) / 2], method="inverted_cdf")
     return bool(lo <= y <= hi)
+
+
+def fair_cover(x: np.ndarray, y: float, level: float) -> float:
+    """Share of the actual value's own probability that lies inside the central interval (0 to 1). Points are
+    whole numbers and often sit exactly on an interval's end; counting the ends as inside gives an "80%"
+    interval more than 80% of the forecast's own probability, and so flatters coverage."""
+    lo, hi = (1 - level) / 2, (1 + level) / 2
+    a, b = float(np.mean(x < y)), float(np.mean(x <= y))
+    if b <= a:
+        return float(lo < a < hi)
+    return max(min(b, hi) - max(a, lo), 0.0) / (b - a)
 
 
 def pit(x: np.ndarray, y: float, u: float) -> float:
@@ -141,6 +153,8 @@ def score_case(r: dict[str, Any], u: float) -> dict[str, dict[str, float]]:
         m: {
             "cover50": interval_covers(x, y, 0.5),
             "cover80": interval_covers(x, y, 0.8),
+            "fair50": fair_cover(x, y, 0.5),
+            "fair80": fair_cover(x, y, 0.8),
             "pit": pit(x, y, u),
             "log_score": log_score(x, y, sup),
             "crps": crps(x, y),
@@ -157,6 +171,8 @@ def aggregate(scores: list[dict[str, dict[str, float]]], bins: int = 10) -> dict
         out[m] = {
             "coverage50": float(s.cover50.mean()),
             "coverage80": float(s.cover80.mean()),
+            "fair_coverage50": float(s.fair50.mean()),
+            "fair_coverage80": float(s.fair80.mean()),
             "mean_log_score": float(s.log_score.mean()),
             "mean_crps": float(s.crps.mean()),
             "pit_histogram": hist.tolist(),
@@ -208,10 +224,8 @@ def finish(
         "summary": {
             "cases": len(scores),
             "best_by_log_score": best,
-            "best": {k: allm[best][k] for k in ("coverage50", "coverage80", "mean_log_score", "mean_crps")},
-            "naive": {
-                k: allm["naive"][k] for k in ("coverage50", "coverage80", "mean_log_score", "mean_crps")
-            },
+            "best": {k: allm[best][k] for k in SUMMARY},
+            "naive": {k: allm["naive"][k] for k in SUMMARY},
             "not_tested": "manager terms (needs a manager-model refit at every appointment)",
         },
     }

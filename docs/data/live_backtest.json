@@ -1,0 +1,746 @@
+{
+  "what": "Ratings from past closing odds, tested block by block on past seasons. Gaps are mean scores minus the closing odds' own (lower is better); positive means behind the market.",
+  "rule": "tuning seasons only: for each half-life, the other settings with the lowest mean log score for the next block; then the half-life and strength sd with the lowest CRPS of final points",
+  "tuning_seasons": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019
+  ],
+  "test_seasons": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "chosen": {
+    "half_life_days": 60,
+    "ridge": 0.01,
+    "rho": -0.09,
+    "covariates": true,
+    "strength_sd": 0.15
+  },
+  "tuning_log_score_best_by": {
+    "half_life_days": {
+      "15": 0.96439,
+      "30": 0.96475,
+      "60": 0.96578,
+      "90": 0.96679,
+      "180": 0.96873
+    },
+    "ridge": {
+      "0.01": 0.96439,
+      "0.03": 0.96449,
+      "0.1": 0.96469,
+      "0.3": 0.96492
+    },
+    "rho": {
+      "0.0": 0.96519,
+      "-0.03": 0.96468,
+      "-0.06": 0.96442,
+      "-0.09": 0.96439,
+      "-0.12": 0.9646
+    },
+    "covariates": {
+      "False": 0.96454,
+      "True": 0.96439
+    }
+  },
+  "tuning_points_crps_by_half_life": {
+    "15": 3.93641,
+    "30": 3.92675,
+    "60": 3.915,
+    "90": 3.92816,
+    "180": 3.94833
+  },
+  "tuning_points_crps_by_sd": {
+    "0.0": 3.96581,
+    "0.05": 3.95097,
+    "0.1": 3.93126,
+    "0.15": 3.915,
+    "0.2": 3.92847,
+    "0.25": 3.96998
+  },
+  "interval": "90%, resampling calendar blocks",
+  "scores": {
+    "tuning": {
+      "all_leagues": {
+        "closing_log_loss": 0.95605,
+        "established_teams": {
+          "npxg": {
+            "matches": 8627,
+            "brier": {
+              "score": 0.58108,
+              "gap": 0.01389,
+              "interval": [
+                0.01174,
+                0.01604
+              ]
+            },
+            "log_loss": {
+              "score": 0.97697,
+              "gap": 0.02091,
+              "interval": [
+                0.01765,
+                0.02416
+              ]
+            },
+            "rps": {
+              "score": 0.19888,
+              "gap": 0.00623,
+              "interval": [
+                0.00523,
+                0.00724
+              ]
+            }
+          },
+          "ratings_180": {
+            "matches": 8627,
+            "brier": {
+              "score": 0.57547,
+              "gap": 0.00827,
+              "interval": [
+                0.00656,
+                0.01004
+              ]
+            },
+            "log_loss": {
+              "score": 0.96771,
+              "gap": 0.01166,
+              "interval": [
+                0.00903,
+                0.01436
+              ]
+            },
+            "rps": {
+              "score": 0.19639,
+              "gap": 0.00374,
+              "interval": [
+                0.00296,
+                0.00454
+              ]
+            }
+          },
+          "ratings": {
+            "matches": 8627,
+            "brier": {
+              "score": 0.57328,
+              "gap": 0.00608,
+              "interval": [
+                0.00456,
+                0.00761
+              ]
+            },
+            "log_loss": {
+              "score": 0.96456,
+              "gap": 0.00851,
+              "interval": [
+                0.00618,
+                0.01083
+              ]
+            },
+            "rps": {
+              "score": 0.19538,
+              "gap": 0.00273,
+              "interval": [
+                0.00204,
+                0.00341
+              ]
+            }
+          }
+        },
+        "every_match": {
+          "ratings": {
+            "matches": 9027,
+            "brier": {
+              "score": 0.57414,
+              "gap": 0.00602,
+              "interval": [
+                0.00458,
+                0.00753
+              ]
+            },
+            "log_loss": {
+              "score": 0.96578,
+              "gap": 0.00844,
+              "interval": [
+                0.00626,
+                0.01074
+              ]
+            },
+            "rps": {
+              "score": 0.19554,
+              "gap": 0.00268,
+              "interval": [
+                0.00201,
+                0.00335
+              ]
+            }
+          }
+        },
+        "few_matches": {
+          "ratings": {
+            "matches": 400,
+            "brier": {
+              "score": 0.59267,
+              "gap": 0.00482,
+              "interval": [
+                -0.00102,
+                0.0109
+              ]
+            },
+            "log_loss": {
+              "score": 0.99214,
+              "gap": 0.00703,
+              "interval": [
+                -0.00265,
+                0.01669
+              ]
+            },
+            "rps": {
+              "score": 0.19893,
+              "gap": 0.00167,
+              "interval": [
+                -0.00131,
+                0.00474
+              ]
+            }
+          }
+        }
+      },
+      "premier_league": {
+        "closing_log_loss": 0.94683,
+        "established_teams": {
+          "npxg": {
+            "matches": 1814,
+            "brier": {
+              "score": 0.56953,
+              "gap": 0.00991,
+              "interval": [
+                0.005,
+                0.01459
+              ]
+            },
+            "log_loss": {
+              "score": 0.9612,
+              "gap": 0.01436,
+              "interval": [
+                0.00684,
+                0.02142
+              ]
+            },
+            "rps": {
+              "score": 0.1958,
+              "gap": 0.00446,
+              "interval": [
+                0.00226,
+                0.00655
+              ]
+            }
+          },
+          "ratings_180": {
+            "matches": 1814,
+            "brier": {
+              "score": 0.56729,
+              "gap": 0.00767,
+              "interval": [
+                0.00421,
+                0.01119
+              ]
+            },
+            "log_loss": {
+              "score": 0.95721,
+              "gap": 0.01037,
+              "interval": [
+                0.00514,
+                0.01549
+              ]
+            },
+            "rps": {
+              "score": 0.19489,
+              "gap": 0.00355,
+              "interval": [
+                0.00192,
+                0.00514
+              ]
+            }
+          },
+          "ratings": {
+            "matches": 1814,
+            "brier": {
+              "score": 0.56514,
+              "gap": 0.00552,
+              "interval": [
+                0.00239,
+                0.0085
+              ]
+            },
+            "log_loss": {
+              "score": 0.95421,
+              "gap": 0.00737,
+              "interval": [
+                0.00285,
+                0.01172
+              ]
+            },
+            "rps": {
+              "score": 0.19389,
+              "gap": 0.00255,
+              "interval": [
+                0.00111,
+                0.00392
+              ]
+            }
+          }
+        },
+        "every_match": {
+          "ratings": {
+            "matches": 1900,
+            "brier": {
+              "score": 0.56607,
+              "gap": 0.00539,
+              "interval": [
+                0.00238,
+                0.00828
+              ]
+            },
+            "log_loss": {
+              "score": 0.95546,
+              "gap": 0.00692,
+              "interval": [
+                0.00245,
+                0.01115
+              ]
+            },
+            "rps": {
+              "score": 0.19409,
+              "gap": 0.00248,
+              "interval": [
+                0.00107,
+                0.00383
+              ]
+            }
+          }
+        },
+        "few_matches": {
+          "ratings": {
+            "matches": 86,
+            "brier": {
+              "score": 0.58572,
+              "gap": 0.00273,
+              "interval": [
+                -0.00931,
+                0.01485
+              ]
+            },
+            "log_loss": {
+              "score": 0.98191,
+              "gap": -0.00258,
+              "interval": [
+                -0.02292,
+                0.01642
+              ]
+            },
+            "rps": {
+              "score": 0.19843,
+              "gap": 0.00095,
+              "interval": [
+                -0.00455,
+                0.00616
+              ]
+            }
+          }
+        }
+      }
+    },
+    "test": {
+      "all_leagues": {
+        "closing_log_loss": 0.97056,
+        "established_teams": {
+          "npxg": {
+            "matches": 10290,
+            "brier": {
+              "score": 0.58999,
+              "gap": 0.01306,
+              "interval": [
+                0.01107,
+                0.01498
+              ]
+            },
+            "log_loss": {
+              "score": 0.99052,
+              "gap": 0.01996,
+              "interval": [
+                0.017,
+                0.02292
+              ]
+            },
+            "rps": {
+              "score": 0.20111,
+              "gap": 0.00574,
+              "interval": [
+                0.00488,
+                0.0066
+              ]
+            }
+          },
+          "ratings_180": {
+            "matches": 10290,
+            "brier": {
+              "score": 0.58564,
+              "gap": 0.00872,
+              "interval": [
+                0.00706,
+                0.01034
+              ]
+            },
+            "log_loss": {
+              "score": 0.98363,
+              "gap": 0.01307,
+              "interval": [
+                0.01065,
+                0.0155
+              ]
+            },
+            "rps": {
+              "score": 0.19957,
+              "gap": 0.00419,
+              "interval": [
+                0.00343,
+                0.00494
+              ]
+            }
+          },
+          "ratings": {
+            "matches": 10290,
+            "brier": {
+              "score": 0.58307,
+              "gap": 0.00614,
+              "interval": [
+                0.00473,
+                0.00758
+              ]
+            },
+            "log_loss": {
+              "score": 0.97975,
+              "gap": 0.00919,
+              "interval": [
+                0.0071,
+                0.01132
+              ]
+            },
+            "rps": {
+              "score": 0.19832,
+              "gap": 0.00295,
+              "interval": [
+                0.00229,
+                0.00361
+              ]
+            }
+          }
+        },
+        "every_match": {
+          "ratings": {
+            "matches": 10734,
+            "brier": {
+              "score": 0.58228,
+              "gap": 0.00583,
+              "interval": [
+                0.0044,
+                0.00719
+              ]
+            },
+            "log_loss": {
+              "score": 0.97854,
+              "gap": 0.00877,
+              "interval": [
+                0.00658,
+                0.01075
+              ]
+            },
+            "rps": {
+              "score": 0.19785,
+              "gap": 0.0028,
+              "interval": [
+                0.00211,
+                0.00343
+              ]
+            }
+          }
+        },
+        "few_matches": {
+          "ratings": {
+            "matches": 444,
+            "brier": {
+              "score": 0.56397,
+              "gap": -0.0014,
+              "interval": [
+                -0.00858,
+                0.00545
+              ]
+            },
+            "log_loss": {
+              "score": 0.9507,
+              "gap": -0.00099,
+              "interval": [
+                -0.01151,
+                0.00951
+              ]
+            },
+            "rps": {
+              "score": 0.18679,
+              "gap": -0.00073,
+              "interval": [
+                -0.00425,
+                0.00274
+              ]
+            }
+          }
+        }
+      },
+      "premier_league": {
+        "closing_log_loss": 0.96529,
+        "established_teams": {
+          "npxg": {
+            "matches": 2188,
+            "brier": {
+              "score": 0.58299,
+              "gap": 0.00994,
+              "interval": [
+                0.00555,
+                0.01442
+              ]
+            },
+            "log_loss": {
+              "score": 0.98073,
+              "gap": 0.01544,
+              "interval": [
+                0.00882,
+                0.02222
+              ]
+            },
+            "rps": {
+              "score": 0.20261,
+              "gap": 0.0047,
+              "interval": [
+                0.00274,
+                0.00676
+              ]
+            }
+          },
+          "ratings_180": {
+            "matches": 2188,
+            "brier": {
+              "score": 0.585,
+              "gap": 0.01195,
+              "interval": [
+                0.00843,
+                0.01564
+              ]
+            },
+            "log_loss": {
+              "score": 0.98311,
+              "gap": 0.01782,
+              "interval": [
+                0.01249,
+                0.0233
+              ]
+            },
+            "rps": {
+              "score": 0.20385,
+              "gap": 0.00594,
+              "interval": [
+                0.00423,
+                0.00768
+              ]
+            }
+          },
+          "ratings": {
+            "matches": 2188,
+            "brier": {
+              "score": 0.58093,
+              "gap": 0.00788,
+              "interval": [
+                0.0049,
+                0.01092
+              ]
+            },
+            "log_loss": {
+              "score": 0.97661,
+              "gap": 0.01132,
+              "interval": [
+                0.00682,
+                0.01589
+              ]
+            },
+            "rps": {
+              "score": 0.2018,
+              "gap": 0.00389,
+              "interval": [
+                0.00247,
+                0.00535
+              ]
+            }
+          }
+        },
+        "every_match": {
+          "ratings": {
+            "matches": 2280,
+            "brier": {
+              "score": 0.57881,
+              "gap": 0.00747,
+              "interval": [
+                0.00453,
+                0.01048
+              ]
+            },
+            "log_loss": {
+              "score": 0.97317,
+              "gap": 0.01055,
+              "interval": [
+                0.00623,
+                0.01502
+              ]
+            },
+            "rps": {
+              "score": 0.20027,
+              "gap": 0.00371,
+              "interval": [
+                0.00235,
+                0.00517
+              ]
+            }
+          }
+        },
+        "few_matches": {
+          "ratings": {
+            "matches": 92,
+            "brier": {
+              "score": 0.52841,
+              "gap": -0.00232,
+              "interval": [
+                -0.0187,
+                0.01349
+              ]
+            },
+            "log_loss": {
+              "score": 0.89144,
+              "gap": -0.00777,
+              "interval": [
+                -0.03119,
+                0.01529
+              ]
+            },
+            "rps": {
+              "score": 0.16402,
+              "gap": -0.00047,
+              "interval": [
+                -0.0077,
+                0.00665
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "final_points": {
+    "note": "80% ranges simulated from 0, 6, 12, 19 and 28 matches played. 'fair80' splits whole points that sit on a range's ends; 'counting_ends80' counts them as inside.",
+    "tuning": {
+      "all_leagues": {
+        "team_seasons": 2350,
+        "fair80": 0.80963,
+        "counting_ends80": 0.8366,
+        "crps": 3.915
+      },
+      "premier_league": {
+        "team_seasons": 500,
+        "fair80": 0.78306,
+        "counting_ends80": 0.816,
+        "crps": 4.21753
+      },
+      "by_matches_played": {
+        "0": {
+          "team_seasons": 470,
+          "fair80": 0.76637,
+          "counting_ends80": 0.78085,
+          "crps": 5.84065
+        },
+        "6": {
+          "team_seasons": 470,
+          "fair80": 0.81122,
+          "counting_ends80": 0.83404,
+          "crps": 4.68955
+        },
+        "12": {
+          "team_seasons": 470,
+          "fair80": 0.84753,
+          "counting_ends80": 0.87021,
+          "crps": 3.75881
+        },
+        "19": {
+          "team_seasons": 470,
+          "fair80": 0.82128,
+          "counting_ends80": 0.85106,
+          "crps": 3.08001
+        },
+        "28": {
+          "team_seasons": 470,
+          "fair80": 0.80174,
+          "counting_ends80": 0.84681,
+          "crps": 2.20599
+        }
+      }
+    },
+    "test": {
+      "all_leagues": {
+        "team_seasons": 2910,
+        "fair80": 0.80976,
+        "counting_ends80": 0.83436,
+        "crps": 3.93248
+      },
+      "premier_league": {
+        "team_seasons": 600,
+        "fair80": 0.72876,
+        "counting_ends80": 0.75833,
+        "crps": 4.69716
+      },
+      "by_matches_played": {
+        "0": {
+          "team_seasons": 582,
+          "fair80": 0.77498,
+          "counting_ends80": 0.79381,
+          "crps": 5.93126
+        },
+        "6": {
+          "team_seasons": 582,
+          "fair80": 0.82014,
+          "counting_ends80": 0.84021,
+          "crps": 4.63079
+        },
+        "12": {
+          "team_seasons": 582,
+          "fair80": 0.8189,
+          "counting_ends80": 0.83849,
+          "crps": 3.91276
+        },
+        "19": {
+          "team_seasons": 582,
+          "fair80": 0.82301,
+          "counting_ends80": 0.84708,
+          "crps": 3.09213
+        },
+        "28": {
+          "team_seasons": 582,
+          "fair80": 0.81178,
+          "counting_ends80": 0.85223,
+          "crps": 2.09546
+        }
+      }
+    }
+  },
+  "note": "Average scores only; no odds or per-match chances are published. Closing odds: Pinnacle where priced, else the market average (football-data.co.uk)."
+}

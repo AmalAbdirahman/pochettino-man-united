@@ -262,6 +262,39 @@ scoring:
     level: 0.9         # interval level, as the odds back-test; chosen by hand
     seed: 20261216
 
+# Live league simulation (v2 session 3, 2027-01-02): ratings from past closing odds
+live:
+  # fitted: chosen by walkforward.py on 2015-16 to 2019-20 only, scored once on 2020-21 to 2025-26
+  # (docs/data/live_backtest.json). The frozen forecast keeps its own settings.
+  half_life_days: 60
+  ridge: 0.01                 # in matches' worth of weight
+  rho: -0.09                  # one pooled Dixon-Coles value, used for the odds and for the scores
+  covariates: true            # squad value and promoted-team terms
+  strength_sd: 0.15           # sd of each team's attack and defence error (log goal rate), per simulation
+  simulations: 10000          # chosen by hand: Monte Carlo error on a chance is at most 0.5 points
+  interval: 0.8
+  squad_values: data/squad_values.csv   # live --squad-values
+  points_deductions: {}       # by hand, football-data name: points; none recorded for 2026-27
+  dir: docs/data/live
+  walkforward:
+    tuning: [2015, 2016, 2017, 2018, 2019]      # season start years
+    test: [2020, 2021, 2022, 2023, 2024, 2025]
+    # grids chosen by hand. Rule, tuning seasons only: for each half-life, the ridge, rho and covariates with
+    # the lowest mean log score for the next block; then the half-life and strength sd with the lowest CRPS of
+    # final points, because final points are what the simulation is for (docs/deviations.md, 2027-01-02)
+    grid:
+      half_life_days: [15, 30, 60, 90, 180]
+      # ridge and rho ranges widened after the first runs, because the choice sat on their edge
+      ridge: [0.01, 0.03, 0.1, 0.3]
+      rho: [0.0, -0.03, -0.06, -0.09, -0.12]
+      covariates: [false, true]
+      strength_sd: [0.0, 0.05, 0.1, 0.15, 0.2, 0.25]
+    rounds: [0, 6, 12, 19, 28]   # matches played when the season is simulated from
+    simulations: 2000
+    draws: 2000                  # bootstrap draws
+    level: 0.9
+    seed: 20270102
+
 # Dixon-Coles low-score correction, tested on the back-test (post-freeze, FIX_PROMPT session 4)
 dixon_coles:
   rho_bounds: [-0.2, 0.15]   # chosen by hand: keeps tau positive for the goal rates seen in the big five

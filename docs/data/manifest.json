@@ -16,6 +16,6 @@
     "live_backtest": "data/live_backtest.json"
   },
   "live": "data/live/index.json",
-  "built_from_commit": "ecbe552",
+  "built_from_commit": "6c040ee",
   "uncommitted_changes": false
 }

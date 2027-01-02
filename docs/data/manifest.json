@@ -12,8 +12,10 @@
     "market": "data/market.json",
     "odds_backtest": "data/odds_backtest.json",
     "scoring": "data/scoring.json",
-    "margin_choice": "data/margin_choice.json"
+    "margin_choice": "data/margin_choice.json",
+    "live_backtest": "data/live_backtest.json"
   },
-  "built_from_commit": "d476b2f",
-  "uncommitted_changes": false
+  "live": "data/live/index.json",
+  "built_from_commit": "e0cea3d",
+  "uncommitted_changes": true
 }

@@ -20,7 +20,7 @@ written with an AI coding assistant (Claude Code); every number comes from runni
 
 ## In short
 
-Static copy of the page's generated summary, copied on 2026-12-04 (style line's chance count added 2026-12-16) from the frozen forecast
+Static copy of the page's generated summary, copied on 2026-12-04 (style line's chance count corrected 2027-01-02) from the frozen forecast
 `docs/forecasts/2026-11-20.json` (points, position, detectability; frozen 2026-11-20) and the style fit
 `docs/data/fit.json` (style change; first committed 2026-11-20). The page builds these sentences from those files; if
 they ever disagree, the files win. `tests/test_readme_summary.py` checks every figure here against them.
@@ -36,7 +36,7 @@ they ever disagree, the files win. `tests/test_readme_summary.py` checks every f
 - The frozen forecast has United finishing on 50 points (80% range 39 to 61), with a median position of 11th.
 - The clearest style change the model predicts is PPDA (lower = more pressing): from 11.6 under Carrick
   (model estimate, Understat data to 13 April 2026) to 9.0 under him, the largest of 2 changes whose 80%
-  interval excludes zero (about 2.4 of 12 would by chance alone). United's 2026-27 FotMob figures are withheld: they are not ours to publish.
+  interval excludes zero (about 0.5 of 12 would by chance alone). United's 2026-27 FotMob figures are withheld: they are not ours to publish.
 - Telling an effect of 0.10 npxG per 90 apart from zero would take about 760 matches; the rest of this season
   is 28.
 
@@ -45,6 +45,9 @@ resources, not results or reputation (Ian Graham, *How to Win the Premier League
 
 ## What is on the page
 
+0. **The league now** (since 2027-01-02): title, top-four, top-five and relegation chances for all 20 teams from
+   10,000 simulated seasons, updated after new results. Mostly a market-based model (ratings from past closing odds),
+   separate from the frozen forecast, and still less accurate than closing odds (`docs/data/live_backtest.json`).
 1. **The fit:** the predicted change in United's style (his estimated effect minus Carrick's) for twelve
    metrics, with intervals; a weakness check; his estimated effect in every half-season he has managed.
 2. **The forecast:** final points with an average new coach and with Pochettino, his contribution (the
@@ -85,6 +88,9 @@ python -m pochettino_fit.spread           # re-runs the frozen forecast in memor
 python -m pochettino_fit.tracker          # after each new match -> docs/data/tracker.json (see docs/tracker_plan.md)
 python -m pochettino_fit.market --fetch   # closing-odds benchmark -> docs/data/market.json (odds stay local)
 python -m pochettino_fit.scoring          # Brier, log and RPS scores -> docs/data/scoring.json
+python -m pochettino_fit.live             # live season simulation -> docs/data/live/ (dated files, never overwritten)
+python -m pochettino_fit.walkforward      # chooses and tests the live settings on past seasons (about 2 minutes)
+python -m pochettino_fit.baseline_error   # uncertainty of the frozen baseline, for the tracker's effect update
 python -m pochettino_fit.odds_backtest    # model against closing odds at past appointments (about 5 minutes)
 python -m pochettino_fit.export           # manifest only; every step above that writes docs/data refreshes it
 python -m pochettino_fit.inputs           # data/INPUTS.json: fingerprints of every input the frozen forecast used

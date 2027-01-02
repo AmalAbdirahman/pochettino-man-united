@@ -39,6 +39,8 @@ jobs:
         run: python -m pochettino_fit.market
       - name: Forecast scores
         run: python -m pochettino_fit.scoring
+      - name: Live league simulation (writes a dated file only when there is a new result)
+        run: python -m pochettino_fit.live
       - name: Manifest
         run: python -m pochettino_fit.export
       - name: Tests

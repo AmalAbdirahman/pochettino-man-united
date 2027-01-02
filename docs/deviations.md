@@ -244,3 +244,42 @@ probabilities are not published. The averages for the first 8 matches remain in 
 is not rewritten; that is why the first block is 8 matches.
 
 Effect on the frozen forecast: none. No score changed: the averages over the 8 matches are the same numbers.
+
+## 2027-01-02: live season simulation built on ratings from past odds (v2 sessions 3 and 4)
+
+What changed: a new, separate simulation of the whole league (`ratings.py`, `live.py`, `walkforward.py`,
+`docs/data/live/`, run by the daily job when there is a new result). It departs from the v2 plan in three ways:
+
+1. **Market ratings instead of npxG.** The plan refitted the npxG model weekly and blended it with odds. Tested on
+   2020-21 to 2025-26, npxG refitted before each round is 0.020 behind closing odds in log score; ratings
+   from past odds are 0.009 behind. A blend with same-match odds gained nothing. The page calls the
+   simulation mostly market-based.
+2. **The half-life is chosen on final points (CRPS), not on the ranked probability score of the next match.** The
+   first two runs chose by next-match log score (30 days, then 15 once the grid was widened). The season table is
+   what the simulation is for, so the rule was changed to final points, which chose 60 days. The rule uses the
+   tuning seasons only, but the test-season scores of the earlier choices had been seen by then (0.008 and 0.007
+   behind closing odds for the next match, against 0.009 now), so the change did not favour the
+   published test score.
+3. **Ridge and rho grids were widened** because the first choices sat on their edges. Ridge still sits at the lowest
+   value tried; the scores are nearly flat there.
+
+No 2026-27 match was used to choose anything.
+
+Effect on the frozen forecast: none. It uses none of this code and keeps its 180-day half-life.
+
+## 2027-01-02: four uncertainty figures corrected
+
+What changed, and the numbers before and after:
+
+1. **His updated effect** now allows for the frozen baseline's own uncertainty: +0.11 (80% -0.13 to +0.36) becomes
+   +0.10 (-0.16 to +0.36); chance it is positive 72% to 69%. With the red-card match, 0.00 to +0.01.
+2. **Frozen model against the market** uses a paired t interval instead of a bootstrap, which is too narrow for 8
+   matches: log score gap +0.062, 90% interval 0.021 to 0.106 becomes 0.011 to 0.112. The market is still ahead.
+3. **Back-test coverage** is quoted with whole points shared out at the interval ends: the 80% bands
+   held 73% of outcomes (76% when ends count as inside) and the 50% bands 44% (49%), so
+   both are too narrow. The forecasts themselves did not change.
+4. **Style metrics clearing by chance:** 2.4 of 12 was wrong, because it ignored the model's shrinkage. The right
+   figure is about 0.5, checked two ways. Two cleared; two or more would happen about 8% of the time if the metrics
+   were independent, and more often because they are correlated.
+
+Effect on the frozen forecast: none. Its own statements (76% coverage, detectability) stay as published.

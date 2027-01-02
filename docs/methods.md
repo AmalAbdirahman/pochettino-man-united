@@ -443,17 +443,76 @@ tiny next to the gap between model and market (0.026).
 
 **Two contests, labelled.** "Frozen model vs market with later information": the forecast frozen on 2026-11-20
 against closing odds, which know injuries, line-ups and form the model never saw. This is not a fair contest,
-and it is kept as published. Model minus market gets a 90% paired bootstrap interval over matches, which is wide
-while there are few matches. "Live model refitted weekly vs closing odds" is the fair contest. It is pending
-until the live season simulation exists (v2 session 3).
+and it is kept as published. Model minus market gets a 90% paired t interval over matches (a bootstrap until
+2027-01-02; at 8 matches its 90% interval covers only 81 to 82%). "Live model refitted weekly vs closing odds" is the fair contest. The live season
+simulation exists since 2027-01-02; scoring it round by round is not built yet.
 
 **Style metrics cleared by chance.** `fit.json` now carries `chance_baseline`: of 12 predicted style changes, 2
-have an 80% interval that excludes zero, and about 12 × 0.2 = 2.4 would do so by chance even if nothing changed.
-The metrics are correlated, so the count expected by chance is more spread out than that average suggests. No
-refit; the intervals are unchanged.
+have an 80% interval that excludes zero, and about 0.5 would if neither manager had any effect. The first version
+(2026-12-16) said 12 × 0.2 = 2.4. That holds for unshrunken estimates; here partial pooling pulls each estimate
+towards zero by B = 1 − posterior variance / sigma_theta², so under no effect the posterior mean varies with
+variance B × posterior variance and the chance per metric is 2Φ(−1.28 / √B), 1% to 11%. A full Gaussian
+re-analysis of the real design gives 0.50 against 0.48 from the formula. Two or more would turn up about 8% of
+the time if the metrics were independent; they are correlated, so the true figure is likely higher. Suggestive,
+not proof. No refit; the intervals are unchanged.
 
 **Back-test calibration.** `backtest.json` already holds the PIT histogram of final points at the 482
 appointments (randomised PIT for a discrete forecast). The page now shows it for the chosen model, with the
 coverage gap: the 80% bands held the outcome in 76% of appointments, so they are somewhat too narrow. Both tails
 are heavier than they should be.
 
+## Post-freeze: live season simulation (added 2027-01-02)
+
+Code: `ratings.py` (ratings), `live.py` (simulation), `walkforward.py` (test). New code; the frozen forecast does
+not use it. **It is mostly a market-based model**: the ratings come from past closing odds, not expected goals.
+
+**Ratings.** Each past match's closing odds (win/draw/loss with the margin removed by Shin's method, and over/under
+2.5 goals) are turned into the two goal rates that reproduce them, under Poisson goals with one pooled Dixon-Coles
+value rho = -0.09. Then log rate = c + home + attack(team) − defence(opponent) + squad value and promoted-team
+terms for both sides, fitted by least squares with recency weights (half-life 60 days) and a light
+ridge (0.01 matches' worth of weight) on attack and defence, from 1 July of the previous season.
+
+**Simulation.** 10,000 seasons from the real table. In each, every team's attack and defence get their own normal
+error of sd 0.15 on the log goal rate, kept for the rest of that season, so ranges include doubt about strengths.
+Ties: goal difference, goals scored, then at random (the league's head-to-head rules are not modelled). Injuries,
+transfers, manager changes and fixture dates are not modelled. One dated file per run with new results
+(`docs/data/live/`), never overwritten.
+
+**How the settings were chosen** (`docs/data/live_backtest.json`). The big five leagues were replayed block by block
+(Friday to Monday, Tuesday to Thursday), every match forecast from earlier data only. On the tuning seasons
+(2015-16 to 2019-20), for each half-life the ridge, rho and covariates with the lowest log score for the next block
+were kept; then the half-life and the strength sd with the lowest CRPS of final points, because final points are
+what the simulation is for. CRPS by half-life: 15 days 3.936, 30 days 3.927, 60 days 3.915, 90 days 3.928, 180 days 3.948. The differences are
+small. For the next match alone, 15 or 30 days would be slightly better.
+
+**Results on the test seasons** (2020-21 to 2025-26). Log score minus closing odds, 90% interval, both teams with at
+least six matches in the window; lower is better and zero would match the market:
+
+| Forecast, refitted before every block | Big five (10,290 matches) | Premier League (2,188) |
+|---|---|---|
+| The frozen forecast's method (npxG, 180 days) | +0.0200 (+0.0170 to +0.0229) | +0.0154 (+0.0088 to +0.0222) |
+| Ratings from past odds, 180 days | +0.0131 (+0.0106 to +0.0155) | +0.0178 (+0.0125 to +0.0233) |
+| **Live simulation's ratings** | +0.0092 (+0.0071 to +0.0113) | +0.0113 (+0.0068 to +0.0159) |
+
+So it is still behind closing odds, which know line-ups and late news. 80% ranges for final points held
+81% of outcomes over the five leagues, but only 73% in the Premier League
+(600 team-seasons and dates, which overlap): the live ranges are probably somewhat too narrow. A larger sd
+for the Premier League alone was not adopted, because only the test seasons suggest it.
+
+**Blending with expected goals.** Checked separately before building: given same-match closing odds, the npxG
+model's weight in a logarithmic pool was not credibly above zero, and beside ratings from past odds it was about
+0.03 for the next match and 0.2 at 16 weeks, with small gains. It is therefore left out of this version.
+
+## Post-freeze: uncertainty corrections (added 2027-01-02)
+
+- **His effect.** Each tracked match gives effect + error of the frozen baseline + match noise. The baseline error
+  is shared between matches (sd 0.27 to 0.39 per fixture, correlation about 0.5), so it does not average out. The
+  tracker now uses the joint normal update with that covariance (`docs/data/baseline_error.json`, from an exact
+  re-run of the frozen forecast). The frozen file's detectability figures take the baseline as exact and stay as
+  published.
+- **Coverage.** Points are whole numbers and often land on an interval's end. Counting ends as inside makes an
+  "80%" interval hold more than 80% of the forecast's own probability. `fair_coverage80` shares the probability of
+  the actual value between inside and outside. Both versions are in `backtest.json`.
+- **Known and not fixed in the frozen forecast.** Its strength covariance treats recency weights as precision
+  weights; the correct standard errors are about 1.16 times as large, which would widen its 80% range from 39-61 to
+  38-61. The frozen numbers stay.

@@ -50,6 +50,8 @@ differs between the published tracker and football-data stops the job instead of
 | Share of matches inside their interval | our model, computed from football-data xG | yes | no |
 | His updated effect: mean, 80% interval, chance it is positive; the same with red-card matches included | our model, computed from football-data xG | yes | no |
 | Market benchmark (`market.json`): which forecast scored better per match, market-implied final points. Average scores (`scoring.json`): whole blocks of matches only | our scores, computed from football-data closing odds | yes | yes |
+| Live season simulation (`data/live/<date>.json`): title, top-four, top-five and relegation chances, points ranges | our simulation, from ratings fitted to past closing odds | yes | yes |
+| Uncertainty of the frozen baseline by fixture (`baseline_error.json`), used in the effect update | our re-run of the frozen forecast (local run only; fixed) | yes | yes |
 
 ## What stays local, always
 

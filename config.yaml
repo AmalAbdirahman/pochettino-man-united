@@ -251,6 +251,10 @@ scoring:
   market_blocks:
     first: 8     # the averages after 8 matches were already public when the rule came in
     block: 5     # then at 13, 18, 23 and 28, the last league match of the season
+  # Live whole-league contest (v2 session 5): complete blocks of 10 matches (~1 round), chosen by hand.
+  live_blocks:
+    first: 10
+    block: 10
   margin_choice:
     # chosen by hand: every pre-2026-27 season whose files carry market-average closing odds (the odds used live)
     odds: [AvgCH, AvgCD, AvgCA]

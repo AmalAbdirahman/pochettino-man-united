@@ -217,6 +217,7 @@ footer { border-top: 1px solid var(--hair); margin-top: 56px; padding: 24px 0 48
       <div class="card"><div class="table-wrap"><table id="table-market-track"></table></div>
         <div class="table-wrap"><table id="table-market-scores"></table></div></div>
       <p class="note" id="fair-contest-note"></p>
+      <div class="card" id="card-fair-scores" hidden><div class="table-wrap"><table id="table-fair-scores"></table></div></div>
       <p class="note" id="odds-backtest-note"></p>
     </section>
 
@@ -675,7 +676,24 @@ function marketSection(mk, ob, fc, scr, mc) {
   if (n) table($("table-market-scores"), [`Mean, ${c.matches} matches`, "Frozen", "Market", `Frozen minus market (${c.interval.split(" ")[0]} interval)`],
     [["Brier score", "brier"], ["Log score", "log_loss"], ["Ranked probability score", "rps"]].map(([label, k]) =>
       [label, PCT(c.model[k]), PCT(c.market[k]), `${sgn(c.difference[k], 3)} (${range(c.difference_interval[k], 3, true)})`]), [1, 2, 3]);
-  $("fair-contest-note").textContent = `The fair contest, ${scr.fair_contest.label}, has not started: the live season simulation is running, but its match forecasts are not scored round by round yet.`;
+  const fc2 = scr.fair_contest;
+  if (fc2.matches > 0) {
+    const gap = fc2.difference.log_loss, iv = fc2.difference_interval.log_loss;
+    const ahead = gap > 0 ? "Closing odds are ahead of the live model"
+      : gap < 0 ? "The live model is ahead of closing odds" : "The live model and closing odds are tied";
+    const clear = iv && (iv[0] > 0 || iv[1] < 0)
+      ? "the 90% interval excludes zero" : "the gap cannot yet be told apart from zero";
+    const waiting = fc2.matches_waiting ? ` (${fc2.matches_waiting} further match${fc2.matches_waiting === 1 ? "" : "es"} waiting for the next block of ${fc2.block_size}).` : ".";
+    $("fair-contest-note").textContent = `${ahead} on log score (${sgn(gap, 3)}, 90% interval ${range(iv, 3, true)}); ${clear}. This is the ${fc2.label}, over ${fc2.matches} Premier League matches forecast strictly before match day, updated only in complete blocks of ${fc2.block_size} matches${waiting}`;
+    $("card-fair-scores").hidden = false;
+    table($("table-fair-scores"), [`Mean, ${fc2.matches} matches`, "Live model", "Closing market", `Live minus market (${fc2.interval.split(" ")[0]} interval)`],
+      [["Brier score", "brier"], ["Log score", "log_loss"], ["Ranked probability score", "rps"]].map(([label, k]) =>
+        [label, PCT(fc2.model[k]), PCT(fc2.market[k]), `${sgn(fc2.difference[k], 3)} (${range(fc2.difference_interval[k], 3, true)})`]), [1, 2, 3]);
+  } else {
+    $("card-fair-scores").hidden = true;
+    const w = fc2.matches_waiting || 0, bs = fc2.block_size || 10;
+    $("fair-contest-note").textContent = `The fair contest, ${fc2.label}, is pending: scores appear once the first complete block of ${bs} Premier League matches forecast strictly before match day has been played (${w} of ${bs} so far).`;
+  }
   const b = ob.pinnacle_closing[ob.forecast_model];
   const di = b.log_loss_difference_interval, bi = b.brier_difference_interval;
   const verdict = di[0] > 0 ? "closing odds were more accurate than the model" : di[1] < 0 ? "the model was more accurate than closing odds" : "the two cannot be told apart";

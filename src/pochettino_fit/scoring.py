@@ -15,7 +15,9 @@ with the scores, and a test checks the two agree.
 Published contests:
 - "frozen model vs market with later information": the forecast frozen on 2026-11-20 against closing odds
   set days or weeks later, with injuries, line-ups and form the model never saw. Not a fair contest.
-- "live model refitted weekly vs closing odds": the fair contest; pending until the live simulator exists.
+- "live model refitted weekly vs closing odds": the fair contest; each completed Premier League match is
+  scored using the latest live file dated strictly before match day, published in complete blocks of 10
+  matches.
 
 Only averages are published for the market, never per-match market probabilities or odds. The averages move
 only when a whole block of matches is complete (config.yaml scoring.market_blocks): if they moved after every
@@ -24,6 +26,7 @@ match, subtracting one file's averages from the next would give that match's mar
 
 import argparse
 import json
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -245,30 +248,141 @@ def model_per_match(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def load_live_forecasts(folder: Path) -> list[dict[str, Any]]:
+    """Dated live runs that hold pre-match fixture chances, sorted by run date ascending."""
+    ipath = folder / "index.json"
+    if not ipath.exists():
+        return []
+    index = json.loads(ipath.read_text(encoding="utf-8"))
+    runs = []
+    for entry in index.get("runs", []):
+        data = json.loads((folder / entry["file"]).read_text(encoding="utf-8"))
+        fx = data.get("fixtures")
+        if not fx:
+            continue
+        runs.append(
+            {
+                "date": str(data["date"]),
+                "data_through": str(data["data_through"]),
+                "fixtures": {(f["home"], f["away"]): [f["p_home"], f["p_draw"], f["p_away"]] for f in fx},
+            }
+        )
+    runs.sort(key=lambda r: r["date"])
+    return runs
+
+
+def match_live_forecasts(
+    season: pd.DataFrame, runs: list[dict[str, Any]], method: str
+) -> list[dict[str, Any]]:
+    """Pair completed Premier League matches with the latest live file dated strictly before match day.
+
+    Stays in memory only; never written to docs/data/. Matches without valid closing odds (or without a
+    prior forecast-bearing file) are skipped."""
+    from pochettino_fit import market as M
+
+    if season.empty or not runs:
+        return []
+    d, _ = with_margin(season.dropna(subset=["date", "home", "away", "hg", "ag", "o1", "o2", "o3"]))
+    if d.empty:
+        return []
+    d = d.sort_values(["date", "home", "away"], kind="stable").reset_index(drop=True)
+    market_p = M.devig(d[["o1", "o2", "o3"]].to_numpy(float), method)
+    y = M.outcome(d.hg.to_numpy(), d.ag.to_numpy())
+    ordered = sorted(runs, key=lambda r: r["date"])
+    rows = []
+    for i, r in enumerate(d.itertuples()):
+        day = str(pd.Timestamp(r.date).date())
+        pair = (str(r.home).strip(), str(r.away).strip())
+        chosen = None
+        for run in ordered:
+            if run["date"] < day and run["data_through"] < day and pair in run["fixtures"]:
+                chosen = run
+        if chosen is None:
+            continue
+        rows.append(
+            {
+                "date": day,
+                "home": pair[0],
+                "away": pair[1],
+                "outcome": int(y[i]),
+                "model_p": chosen["fixtures"][pair],
+                "market_p": market_p[i].tolist(),
+                "forecast_date": chosen["date"],
+            }
+        )
+    return rows
+
+
+def live_vs_market(
+    rows: list[dict[str, Any]], level: float = 0.9, blocks: dict[str, int] | None = None
+) -> dict[str, Any]:
+    """Fair contest: live league model vs closing odds, published only in complete blocks of matches."""
+    from pochettino_fit.market import rounded
+
+    cfg_blocks = blocks or {"first": 10, "block": 10}
+    block_size = cfg_blocks["block"]
+    pub = published_matches(len(rows), **cfg_blocks)
+    note = (
+        "Each match uses the latest live file dated strictly before match day, compared with closing odds "
+        "on the same matches. Differences are live model minus market: positive means closing odds did "
+        f"better. Market averages update only in complete blocks of {block_size} matches."
+    )
+    base = {
+        "label": FAIR_LABEL,
+        "matches": pub,
+        "matches_waiting": len(rows) - pub,
+        "block_size": block_size,
+        "interval": f"{level:.0%} paired t interval over matches",
+        "note": note,
+    }
+    if not pub:
+        return base | {
+            "status": "pending",
+            "model": None,
+            "market": None,
+            "difference": None,
+            "difference_interval": None,
+        }
+    used = rows[:pub]
+    y = np.array([r["outcome"] for r in used])
+    pm = np.array([r["model_p"] for r in used])
+    pk = np.array([r["market_p"] for r in used])
+    diffs = {k: f(pm, y) - f(pk, y) for k, f in FUNCS.items()}
+    return rounded(
+        base
+        | {
+            "status": "active",
+            "model": all_scores(pm, y),
+            "market": all_scores(pk, y),
+            "difference": {k: float(d.mean()) for k, d in diffs.items()},
+            "difference_interval": {k: t_interval(d, level) for k, d in diffs.items()},
+        },
+        3,
+    )
+
+
 def build(
     rows: list[dict[str, Any]],
     margin: dict[str, Any],
     level: float = 0.9,
     blocks: dict[str, int] | None = None,
+    live_rows: list[dict[str, Any]] | None = None,
+    live_blocks: dict[str, int] | None = None,
 ) -> dict[str, Any]:
-    """The public file, rows in date order: the contest covers whole blocks, our own scores every match."""
+    """The public file, rows in date order: both contests cover whole blocks, our own scores every match."""
     from pochettino_fit.market import rounded
 
     contest = frozen_vs_market(rows[: published_matches(len(rows), **(blocks or {}))], level)
+    fair = live_vs_market(live_rows or [], level, live_blocks)
     return {
-        "what": "Running scores of the frozen forecast and the betting market on United's league matches "
-        "since the freeze. Lower is better: Brier (0 to 2), log score (0 upwards), ranked probability score "
-        "(0 to 1; it treats a draw as closer to a win than a loss is).",
+        "what": "Running scores of the frozen forecast, the live league model and the betting market. Lower "
+        "is better: Brier (0 to 2), log score (0 upwards), ranked probability score (0 to 1; it treats a "
+        "draw as closer to a win than a loss is).",
         "margin_method": margin.get("chosen"),
         "frozen_vs_market": rounded(contest, 3),
         "market_blocks": "Market averages are updated only when a whole block of matches is complete, so "
         "that no single match's market chances can be worked out from them.",
-        "fair_contest": {
-            "label": FAIR_LABEL,
-            "status": "pending",
-            "note": "The live season simulation exists since 2027-01-02; scoring its matches round by "
-            "round against closing odds on the same matches is not built yet (v2 session 5).",
-        },
+        "fair_contest": fair,
         "model_per_match": model_per_match(rows),
     }
 
@@ -297,6 +411,8 @@ def main() -> None:
             print(f"{'check ' + m:>18}: log {s['log_loss']:.5f}  ({s['matches']})")
         print("chosen:", out["chosen"], "| config.yaml market.margin_method:", cfg["market"]["margin_method"])
     else:
+        from pochettino_fit import market as M
+
         local = json.loads(
             (ROOT / cfg["paths"]["processed"] / "market_local.json").read_text(encoding="utf-8")
         )
@@ -304,7 +420,24 @@ def main() -> None:
         if margin["chosen"] != cfg["market"]["margin_method"]:
             raise ValueError("config.yaml market.margin_method differs from margin_choice.json")
         mc = cfg["scoring"]["margin_choice"]
-        out = rounded(build(local["matches"], margin, mc["level"], cfg["scoring"]["market_blocks"]))
+        season_path = M.live_path(cfg, cfg["forecast"]["season"])
+        season_odds = (
+            M.load_odds(season_path, cfg["market"]["odds_2026_27"])
+            if season_path.exists()
+            else pd.DataFrame()
+        )
+        runs = load_live_forecasts(ROOT / cfg["live"]["dir"])
+        live_rows = match_live_forecasts(season_odds, runs, cfg["market"]["margin_method"])
+        out = rounded(
+            build(
+                local["matches"],
+                margin,
+                mc["level"],
+                cfg["scoring"]["market_blocks"],
+                live_rows,
+                cfg["scoring"]["live_blocks"],
+            )
+        )
         guarded_write(data / "scoring.json", out, fdir)
         c = out["frozen_vs_market"]
         if c["matches"]:
@@ -314,6 +447,16 @@ def main() -> None:
                     f"{who:>6}: Brier {s['brier']:.3f}  log {s['log_loss']:.3f}  "
                     f"RPS {s['rps']:.3f}  ({c['matches']})"
                 )
+        fc = out["fair_contest"]
+        if fc["matches"]:
+            for who in ("model", "market"):
+                s = fc[who]
+                print(
+                    f"live {who:>6}: Brier {s['brier']:.3f}  log {s['log_loss']:.3f}  "
+                    f"RPS {s['rps']:.3f}  ({fc['matches']})"
+                )
+        else:
+            print(f"live contest: pending ({fc['matches_waiting']} of {fc['block_size']} matches waiting)")
     refresh_manifest(cfg)
 
 

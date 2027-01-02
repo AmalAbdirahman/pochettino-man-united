@@ -102,17 +102,44 @@ def test_same_seed_same_file() -> None:
     assert L.simulate_season(*a, (2, 2), seed=5) == L.simulate_season(*a, (2, 2), seed=5)
 
 
+def test_match_forecasts_stored_analytically_for_every_remaining_fixture(out: dict) -> None:
+    fixtures = out["fixtures"]
+    assert len(fixtures) == out["matches_left"] == 36
+    assert [(f["home"], f["away"]) for f in fixtures] == sorted((f["home"], f["away"]) for f in fixtures)
+    for f in fixtures:
+        assert set(f) == {"home", "away", "p_home", "p_draw", "p_away"}
+        probs = [f["p_home"], f["p_draw"], f["p_away"]]
+        assert all(0.0 < p < 1.0 for p in probs)
+        assert sum(probs) == pytest.approx(1.0, abs=1e-9)
+    # analytic probabilities must not depend on the simulation RNG seed
+    other = L.simulate_season(season(2025, 56, 1), season(2026, 20, 2), values(), SETTINGS, (2, 2), seed=99)
+    assert other["fixtures"] == fixtures
+
+
+def test_zero_remaining_fixtures_works() -> None:
+    done = L.simulate_season(season(2025, 56, 1), season(2026, 56, 2), values(), SETTINGS, (2, 2), seed=5)
+    assert done["matches_left"] == 0
+    assert done["fixtures"] == []
+    pos = np.array([t["positions"] for t in done["teams"]])
+    assert pos.sum(1) == pytest.approx(np.ones(8), abs=1e-9)
+    assert pos.sum(0) == pytest.approx(np.ones(8), abs=1e-9)
+
+
 def test_dated_files_are_append_only(out: dict, tmp_path: Path) -> None:
-    assert L.publish(out, tmp_path, "2026-10-01") is not None
+    legacy = {k: v for k, v in out.items() if k != "fixtures"}
+    assert L.publish(legacy, tmp_path, "2026-10-01") is not None
     first = (tmp_path / "2026-10-01.json").read_text(encoding="utf-8")
     later = out | {"matches_played": 24, "data_through": "2026-10-04"}
     with pytest.raises(FileExistsError):
         L.publish(later, tmp_path, "2026-10-01")
     assert (tmp_path / "2026-10-01.json").read_text(encoding="utf-8") == first
-    assert L.publish(out, tmp_path, "2026-10-02") is None  # no new result: no new file
+    # a new calendar day may publish match forecasts once even if matches_played has not moved
+    assert L.publish(out, tmp_path, "2026-10-02") is not None
+    assert L.publish(out, tmp_path, "2026-10-03") is None  # already has forecasts and no new result
     assert L.publish(later, tmp_path, "2026-10-05") is not None
     index = json.loads((tmp_path / "index.json").read_text(encoding="utf-8"))
-    assert [r["date"] for r in index["runs"]] == ["2026-10-01", "2026-10-05"]
+    assert [r["date"] for r in index["runs"]] == ["2026-10-01", "2026-10-02", "2026-10-05"]
+    assert [r.get("has_forecasts", False) for r in index["runs"]] == [False, True, True]
 
 
 def test_a_team_without_a_squad_value_is_an_error() -> None:
@@ -122,13 +149,16 @@ def test_a_team_without_a_squad_value_is_an_error() -> None:
         )
 
 
-def test_published_files_hold_no_match_level_chances() -> None:
+def test_published_files_hold_no_market_data() -> None:
     d = ROOT / load_config()["live"]["dir"]
     runs = json.loads((d / "index.json").read_text(encoding="utf-8"))["runs"]
     assert runs
     for r in runs:
         f = json.loads((d / r["file"]).read_text(encoding="utf-8"))
-        assert not {"fixtures", "matches", "odds", "ratings"} & set(f)
+        assert not {"matches", "odds", "ratings", "market", "market_p"} & set(f)
+        for fx in f.get("fixtures", []):
+            assert set(fx) == {"home", "away", "p_home", "p_draw", "p_away"}
+            assert fx["p_home"] + fx["p_draw"] + fx["p_away"] == pytest.approx(1.0, abs=2e-3)
         assert len(f["teams"]) == 20
         pos = np.array([t["positions"] for t in f["teams"]])
         assert np.allclose(pos.sum(0), 1, atol=2e-3) and np.allclose(pos.sum(1), 1, atol=2e-3)

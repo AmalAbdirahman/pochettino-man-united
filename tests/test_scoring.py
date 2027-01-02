@@ -307,3 +307,236 @@ def test_small_sample_interval_covers_at_its_stated_level() -> None:
     hit = [lo <= 0.03 <= hi for lo, hi in (SC.t_interval(r, 0.9) for r in x)]
     assert np.mean(hit) == pytest.approx(0.9, abs=0.015)
     assert SC.t_interval(x[0][:1], 0.9) is None
+
+
+# ---------- live weekly scoring (v2 session 5) ----------
+def _write_live_dir(tmp_path) -> None:
+    import json
+
+    runs = [
+        {
+            "date": "2027-01-02",
+            "file": "2027-01-02.json",
+            "data_through": "2026-12-30",
+            "matches_played": 180,
+        },
+        {
+            "date": "2027-01-03",
+            "file": "2027-01-03.json",
+            "data_through": "2027-01-02",
+            "matches_played": 180,
+            "has_forecasts": True,
+        },
+        {
+            "date": "2027-01-05",
+            "file": "2027-01-05.json",
+            "data_through": "2027-01-04",
+            "matches_played": 185,
+            "has_forecasts": True,
+        },
+    ]
+    (tmp_path / "index.json").write_text(json.dumps({"runs": runs}), encoding="utf-8")
+    (tmp_path / "2027-01-02.json").write_text(
+        json.dumps({"date": "2027-01-02", "data_through": "2026-12-30", "teams": []}), encoding="utf-8"
+    )
+    (tmp_path / "2027-01-03.json").write_text(
+        json.dumps(
+            {
+                "date": "2027-01-03",
+                "data_through": "2027-01-02",
+                "fixtures": [
+                    {"home": "A", "away": "B", "p_home": 0.5, "p_draw": 0.3, "p_away": 0.2},
+                    {"home": "C", "away": "D", "p_home": 0.6, "p_draw": 0.2, "p_away": 0.2},
+                    {"home": "E", "away": "F", "p_home": 0.4, "p_draw": 0.3, "p_away": 0.3},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (tmp_path / "2027-01-05.json").write_text(
+        json.dumps(
+            {
+                "date": "2027-01-05",
+                "data_through": "2027-01-04",
+                "fixtures": [
+                    {"home": "E", "away": "F", "p_home": 0.45, "p_draw": 0.25, "p_away": 0.3},
+                    {"home": "G", "away": "H", "p_home": 0.3, "p_draw": 0.3, "p_away": 0.4},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_match_live_forecasts_uses_latest_file_strictly_before_match_day(tmp_path) -> None:
+    _write_live_dir(tmp_path)
+    runs = SC.load_live_forecasts(tmp_path)
+    assert [r["date"] for r in runs] == ["2027-01-03", "2027-01-05"]
+    season = pd.DataFrame(
+        [
+            {
+                "date": pd.Timestamp("2027-01-03"),
+                "home": "A",
+                "away": "B",
+                "hg": 1,
+                "ag": 0,
+                "o1": 2.0,
+                "o2": 3.4,
+                "o3": 4.0,
+            },
+            {
+                "date": pd.Timestamp("2027-01-04"),
+                "home": "C",
+                "away": "D",
+                "hg": 2,
+                "ag": 2,
+                "o1": 1.8,
+                "o2": 3.6,
+                "o3": 4.5,
+            },
+            {
+                "date": pd.Timestamp("2027-01-05"),
+                "home": "G",
+                "away": "H",
+                "hg": 0,
+                "ag": 1,
+                "o1": 3.0,
+                "o2": 3.3,
+                "o3": 2.4,
+            },
+            {
+                "date": pd.Timestamp("2027-01-06"),
+                "home": "E",
+                "away": "F",
+                "hg": 0,
+                "ag": 2,
+                "o1": 2.3,
+                "o2": 3.3,
+                "o3": 3.1,
+            },
+            # no-margin row (data error) must be dropped cleanly
+            {
+                "date": pd.Timestamp("2027-01-06"),
+                "home": "C",
+                "away": "D",
+                "hg": 1,
+                "ag": 0,
+                "o1": 8.7,
+                "o2": 5.79,
+                "o3": 1.56,
+            },
+        ]
+    )
+    matched = SC.match_live_forecasts(season, runs, "shin")
+    assert [(m["date"], m["home"], m["away"], m["forecast_date"]) for m in matched] == [
+        ("2027-01-04", "C", "D", "2027-01-03"),
+        ("2027-01-06", "E", "F", "2027-01-05"),
+    ]
+    assert matched[0]["model_p"] == [0.6, 0.2, 0.2]
+    assert matched[1]["model_p"] == [0.45, 0.25, 0.3]
+    assert matched[0]["outcome"] == 1 and matched[1]["outcome"] == 2
+    assert matched[0]["market_p"] == pytest.approx(M.shin(np.array([[1.8, 3.6, 4.5]]))[0].tolist())
+
+
+def test_match_live_forecasts_sorts_deterministically_on_same_day(tmp_path) -> None:
+    _write_live_dir(tmp_path)
+    runs = SC.load_live_forecasts(tmp_path)
+    rows = [
+        {
+            "date": pd.Timestamp("2027-01-04"),
+            "home": "E",
+            "away": "F",
+            "hg": 1,
+            "ag": 0,
+            "o1": 2.2,
+            "o2": 3.4,
+            "o3": 3.2,
+        },
+        {
+            "date": pd.Timestamp("2027-01-04"),
+            "home": "C",
+            "away": "D",
+            "hg": 0,
+            "ag": 1,
+            "o1": 1.9,
+            "o2": 3.5,
+            "o3": 4.2,
+        },
+    ]
+    a = SC.match_live_forecasts(pd.DataFrame(rows), runs, "shin")
+    b = SC.match_live_forecasts(pd.DataFrame(list(reversed(rows))), runs, "shin")
+    assert a == b
+    assert [(m["home"], m["away"]) for m in a] == [("C", "D"), ("E", "F")]
+
+
+def live_paired_rows(n: int) -> list[dict]:
+    rng, rows = np.random.default_rng(11), []
+    for i in range(n):
+        pm = rng.dirichlet([4, 3, 4])
+        pk = rng.dirichlet([4, 3, 4])
+        rows.append(
+            {
+                "date": str((pd.Timestamp("2027-01-04") + pd.Timedelta(days=i)).date()),
+                "home": f"H{i}",
+                "away": f"A{i}",
+                "outcome": int(rng.integers(3)),
+                "model_p": pm.tolist(),
+                "market_p": pk.tolist(),
+                "forecast_date": "2027-01-03",
+            }
+        )
+    return rows
+
+
+def test_live_vs_market_publishes_only_complete_blocks_of_ten() -> None:
+    rows = live_paired_rows(25)
+    blocks = {"first": 10, "block": 10}
+    seen = {}
+    for n in range(len(rows) + 1):
+        c = SC.live_vs_market(rows[:n], level=0.9, blocks=blocks)
+        if n < 10:
+            assert c["status"] == "pending" and c["matches"] == 0 and c["matches_waiting"] == n
+            assert c["model"] is None and c["market"] is None and c["difference"] is None
+        else:
+            assert c["status"] == "active"
+            key = c["matches"]
+            # market averages, differences and intervals must not move inside a block
+            frozen_fields = {
+                k: c[k] for k in ("matches", "model", "market", "difference", "difference_interval")
+            }
+            if key in seen:
+                assert frozen_fields == seen[key]
+            seen[key] = frozen_fields
+    assert sorted(seen) == [10, 20]
+    assert min(np.diff(sorted(seen))) >= 10
+
+
+def test_live_vs_market_scores_and_paired_t_interval_match_hand_calculation() -> None:
+    rows = live_paired_rows(12)
+    out = SC.live_vs_market(rows, level=0.9, blocks={"first": 10, "block": 10})
+    first10 = rows[:10]
+    y = np.array([r["outcome"] for r in first10])
+    pm = np.array([r["model_p"] for r in first10])
+    pk = np.array([r["market_p"] for r in first10])
+    for name, fn in SC.FUNCS.items():
+        diff = fn(pm, y) - fn(pk, y)
+        assert out["model"][name] == pytest.approx(round(float(fn(pm, y).mean()), 3))
+        assert out["market"][name] == pytest.approx(round(float(fn(pk, y).mean()), 3))
+        assert out["difference"][name] == pytest.approx(round(float(diff.mean()), 3))
+        assert out["difference_interval"][name] == pytest.approx(
+            [round(x, 3) for x in SC.t_interval(diff, 0.9)]
+        )
+    # no per-match market data or probabilities anywhere
+    assert not {"matches_detail", "per_match", "market_p", "odds", "better_log_score"} & set(out)
+
+
+def test_published_scoring_file_fair_contest_has_no_market_leak() -> None:
+    import json
+
+    from pochettino_fit.config import ROOT, load_config
+
+    cfg = load_config()
+    scores = json.loads((ROOT / cfg["paths"]["docs_data"] / "scoring.json").read_text(encoding="utf-8"))
+    fc = scores["fair_contest"]
+    assert fc["matches"] == SC.published_matches(fc["matches"], **cfg["scoring"]["live_blocks"])
+    assert not {"per_match", "market_p", "odds", "better_log_score"} & set(fc)

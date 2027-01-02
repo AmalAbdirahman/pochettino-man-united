@@ -13,7 +13,8 @@ Ties on points are broken by goal difference, then goals scored, then at random.
 (head-to-head points, away goals in those matches, a play-off) are not modelled.
 
 Reads the season files the daily job already downloads; no FotMob, no FPL API. Publishes one dated file per
-run with new results, never overwritten, holding league-level chances only: no odds, ratings or match chances.
+run with new results, never overwritten, holding league-level chances and the model's pre-match chances for
+every remaining fixture: no odds, ratings or market probabilities.
 """
 
 import argparse
@@ -59,6 +60,8 @@ def simulate_season(
 
     def covariates(season: pd.Series, home: pd.Series, away: pd.Series) -> np.ndarray:
         """Home value, away value, home promoted, away promoted, each from the match's own season."""
+        if len(home) == 0:
+            return np.zeros((0, R.COVARIATES))
         h, a = [np.array([info[k] for k in zip(season, side, strict=True)]) for side in (home, away)]
         return np.stack([h[:, 0], a[:, 0], h[:, 1], a[:, 1]], 1) * float(s["covariates"])
 
@@ -77,13 +80,26 @@ def simulate_season(
     played = current.rename(
         columns={"home": "home_team", "away": "away_team", "hg": "home_goals", "ag": "away_goals"}
     )
-    fx = sim.remaining_fixtures(played, teams)
+    fx = sim.remaining_fixtures(played, teams).sort_values(["home_team", "away_team"]).reset_index(drop=True)
     eta = R.log_rates(
         f,
         fx.home_team.map(ix).to_numpy(int),
         fx.away_team.map(ix).to_numpy(int),
         covariates(pd.Series(["current"] * len(fx)), fx.home_team, fx.away_team),
     )
+    match_p = (
+        R.chances(np.exp(eta[:, 0]), np.exp(eta[:, 1]), s["rho"])[:, :3] if len(fx) else np.zeros((0, 3))
+    )
+    fixtures = [
+        {
+            "home": str(h),
+            "away": str(a),
+            "p_home": float(p[0]),
+            "p_draw": float(p[1]),
+            "p_away": float(p[2]),
+        }
+        for h, a, p in zip(fx.home_team, fx.away_team, match_p, strict=True)
+    ]
     hi, ai = fx.home_team.map(pos).to_numpy(int), fx.away_team.map(pos).to_numpy(int)
     rng, k = np.random.default_rng(seed), s["simulations"]
     gh, ga = R.simulate(eta, hi, ai, n, s["strength_sd"], s["rho"], k, rng)
@@ -123,18 +139,21 @@ def simulate_season(
         "seed": seed,
         "settings": {x: s[x] for x in SETTINGS},
         "teams": rows,
+        "fixtures": fixtures,
     }
 
 
 def publish(out: dict[str, Any], folder: Path, day: str) -> Path | None:
-    """Write the dated file and add it to the index. Nothing is written without a new result, and a dated
-    file is never overwritten."""
+    """Write the dated file and add it to the index. Nothing is written without a new result (unless the
+    previous run had no match forecasts yet), and a dated file is never overwritten."""
     folder.mkdir(parents=True, exist_ok=True)
     ipath = folder / "index.json"
     index = json.loads(ipath.read_text(encoding="utf-8")) if ipath.exists() else {"runs": []}
     last = index["runs"][-1] if index["runs"] else None
+    has_forecasts = bool(out.get("fixtures"))
     if last and out["matches_played"] <= last["matches_played"]:
-        return None
+        if not has_forecasts or last.get("has_forecasts", False):
+            return None
     path = folder / f"{day}.json"
     with path.open("x", encoding="utf-8") as f:  # "x": fails if the file exists
         f.write(json.dumps({"date": day, **out}, indent=1) + "\n")
@@ -144,6 +163,7 @@ def publish(out: dict[str, Any], folder: Path, day: str) -> Path | None:
             "file": path.name,
             "data_through": out["data_through"],
             "matches_played": out["matches_played"],
+            "has_forecasts": has_forecasts,
         }
     )
     ipath.write_text(json.dumps(index, indent=1) + "\n", encoding="utf-8")

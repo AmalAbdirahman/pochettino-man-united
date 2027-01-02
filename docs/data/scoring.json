@@ -1,5 +1,5 @@
 {
-  "what": "Running scores of the frozen forecast and the betting market on United's league matches since the freeze. Lower is better: Brier (0 to 2), log score (0 upwards), ranked probability score (0 to 1; it treats a draw as closer to a win than a loss is).",
+  "what": "Running scores of the frozen forecast, the live league model and the betting market. Lower is better: Brier (0 to 2), log score (0 upwards), ranked probability score (0 to 1; it treats a draw as closer to a win than a loss is).",
   "margin_method": "shin",
   "frozen_vs_market": {
     "label": "frozen model vs market with later information",
@@ -41,8 +41,16 @@
   "market_blocks": "Market averages are updated only when a whole block of matches is complete, so that no single match's market chances can be worked out from them.",
   "fair_contest": {
     "label": "live model refitted weekly vs closing odds",
+    "matches": 0,
+    "matches_waiting": 0,
+    "block_size": 10,
+    "interval": "90% paired t interval over matches",
+    "note": "Each match uses the latest live file dated strictly before match day, compared with closing odds on the same matches. Differences are live model minus market: positive means closing odds did better. Market averages update only in complete blocks of 10 matches.",
     "status": "pending",
-    "note": "The live season simulation exists since 2027-01-02; scoring its matches round by round against closing odds on the same matches is not built yet (v2 session 5)."
+    "model": null,
+    "market": null,
+    "difference": null,
+    "difference_interval": null
   },
   "model_per_match": [
     {

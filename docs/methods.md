@@ -516,3 +516,18 @@ model's weight in a logarithmic pool was not credibly above zero, and beside rat
 - **Known and not fixed in the frozen forecast.** Its strength covariance treats recency weights as precision
   weights; the correct standard errors are about 1.16 times as large, which would widen its 80% range from 39-61 to
   38-61. The frozen numbers stay.
+
+## Post-freeze: weekly scoring of the live model (added 2027-01-02)
+
+Code: `live.py` (pre-match `fixtures` in each new dated file), `scoring.py` (`fair_contest` in
+`docs/data/scoring.json`). Each new dated live file stores the live model's analytic home, draw and away chances
+for every remaining Premier League fixture from the fitted goal rates and pooled `rho = -0.09` (matching
+`walkforward.py`, without the season-long `strength_sd`). `2027-01-02.json` is left untouched, so live scoring
+starts with the next dated file.
+
+Each completed Premier League match with valid closing odds is paired with the latest forecast file dated strictly
+before match day (and with `data_through` strictly before match day), sorted deterministically by date, home team
+and away team, and scored against Shin de-margined closing odds on Brier, log and ranked probability scores.
+Published averages, differences (live model minus market) and 90% paired t intervals over matches update only in
+complete blocks of 10 matches, rounded to three decimals, with no per-match market figures published. The paired t
+interval treats matches as independent (see `docs/deviations.md`).

@@ -283,3 +283,28 @@ What changed, and the numbers before and after:
    were independent, and more often because they are correlated.
 
 Effect on the frozen forecast: none. Its own statements (76% coverage, detectability) stay as published.
+
+## 2027-01-02: weekly live scoring panel (v2 session 5)
+
+What changed: each new dated live file (`docs/data/live/YYYY-MM-DD.json`) now also stores the live model's
+analytic win, draw and away chances for every remaining Premier League fixture (`fixtures`, computed from the
+fitted goal rates and pooled Dixon-Coles rho without the season-long strength noise). `2027-01-02.json` is left
+untouched, so live match scoring starts with the next dated file. `scoring.py` scores every completed Premier
+League match that has a forecast file dated strictly before match day (and with `data_through` strictly before
+match day) against closing odds on Brier, log and ranked probability scores, and publishes the running contest
+under `fair_contest` in `docs/data/scoring.json` and on the page.
+
+Three departures from the v2 session 5 plan:
+
+1. **Paired t interval instead of a match-cluster bootstrap.** Early blocks hold only 10 to 30 matches (1 to 3
+   rounds), where a bootstrap over matches or rounds is too narrow. A paired t interval over matches is used
+   instead (consistent with `frozen_vs_market`). Caveat: it treats matches as independent, ignoring within-round
+   and repeated-team correlation, unlike `walkforward.py`'s block resampling.
+2. **No blend column.** Blending with same-match closing odds added nothing in the pre-2026-27 test, so there is
+   no blend to score alongside the live model.
+3. **Complete blocks of 10 matches.** Market averages, differences and intervals for the live contest appear only
+   in complete blocks of 10 matches (`scoring.live_blocks` in `config.yaml`), rounded to three decimals, with no
+   per-match market fields, so no single match's market probabilities can be recovered.
+
+Effect on the frozen forecast: none. `docs/forecasts/2026-11-20.json` and `docs/data/live/2027-01-02.json` are
+unchanged.

@@ -226,3 +226,36 @@ def test_readme_tracker_line_is_rewritten_between_markers() -> None:
     assert out.startswith("intro\n<!-- tracker-line: x -->\n- Since the freeze: 1 points from 1 league match")
     assert "copied 2026-12-05, after Liverpool FC away.)\n<!-- /tracker-line -->\nrest\n" in out
     assert "old line" not in out
+
+
+def test_shared_baseline_error_matches_brute_force_and_does_not_average_out() -> None:
+    n, tau, sigma = 7, 0.23, 1.0
+    cov = 0.1 * (0.5 * np.ones((n, n)) + 0.5 * np.eye(n))
+    link = np.full(n, 0.005)
+    obs = list(np.linspace(-1, 2, n))
+    got = T.effect_update(0.03, tau, sigma, obs, cov, link)
+    joint = np.block([[np.array([[tau**2]]), link[None]], [link[:, None], cov]])
+    h = np.column_stack([np.ones(n), np.eye(n)])
+    prec = np.linalg.inv(joint) + h.T @ h / sigma**2
+    post = np.linalg.inv(prec)
+    mean = post @ (np.linalg.inv(joint) @ np.r_[0.03, np.zeros(n)] + h.T @ np.array(obs) / sigma**2)
+    assert got["mean"] == pytest.approx(mean[0]) and got["sd"] == pytest.approx(np.sqrt(post[0, 0]))
+    plain = T.effect_update(0.03, tau, sigma, obs)
+    assert got["sd"] > plain["sd"] and abs(got["mean"] - 0.03) < abs(plain["mean"] - 0.03)
+
+
+def test_track_uses_the_right_fixtures_baseline_error() -> None:
+    fm = notes(BEFORE + [(3, "Brighton", "home", 2, 0, 3, 1.8, 0.7, 6, 1)])
+    err = {
+        "fixtures": ["Liverpool FC (away)", "Brighton & Hove Albion (home)"],
+        "covariance": [[9.0, 0.0], [0.0, 0.04]],
+        "covariance_with_effect": [0.0, 0.0],
+    }
+    out = T.track(frozen(), fm, [0.8], err)
+    obs = [out["matches"][0]["observed_effect"]]
+    assert out["effect"]["sd"] == pytest.approx(
+        T.effect_update(0.1, 0.15, 1.2, obs, np.array([[0.04]]), np.zeros(1))["sd"]
+    )
+    assert out["effect"]["baseline_error"]
+    with pytest.raises(ValueError):
+        T.track(frozen(), fm, [0.8], err | {"fixtures": err["fixtures"][::-1]})

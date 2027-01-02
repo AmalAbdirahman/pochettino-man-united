@@ -144,11 +144,27 @@ def points_band(
     return out
 
 
-def effect_update(prior_mean: float, prior_sd: float, sigma: float, obs: list[float]) -> dict[str, Any]:
-    """Normal-normal update: precision adds 1/sigma^2 per match at full weight."""
-    prec = 1 / prior_sd**2 + len(obs) / sigma**2
-    mean = (prior_mean / prior_sd**2 + sum(obs) / sigma**2) / prec
-    sd = prec**-0.5
+def effect_update(
+    prior_mean: float,
+    prior_sd: float,
+    sigma: float,
+    obs: list[float],
+    base_cov: np.ndarray | None = None,
+    base_effect_cov: np.ndarray | None = None,
+) -> dict[str, Any]:
+    """Normal update of his effect. Each observation is effect + error of the frozen baseline + match noise.
+
+    base_cov (matches, matches): covariance of the baseline errors; they are shared between matches (the
+    same United rating), so they do not average out. base_effect_cov: their covariance with his effect.
+    Without them the baseline is taken as exact and every match adds 1/sigma^2 of precision."""
+    n = len(obs)
+    k_ = np.zeros((n, n)) if base_cov is None else np.asarray(base_cov, float)
+    c = np.zeros(n) if base_effect_cov is None else np.asarray(base_effect_cov, float)
+    with_obs = prior_sd**2 + c  # covariance of his effect with each observation
+    total = prior_sd**2 + c[:, None] + c[None, :] + k_ + sigma**2 * np.eye(n)
+    gain = np.linalg.solve(total, with_obs) if n else np.zeros(0)
+    mean = float(prior_mean + gain @ (np.asarray(obs, float) - prior_mean))
+    sd = float(np.sqrt(prior_sd**2 - gain @ with_obs))
     k = float(norm.ppf(0.9))
     return {
         "matches": len(obs),
@@ -159,6 +175,7 @@ def effect_update(prior_mean: float, prior_sd: float, sigma: float, obs: list[fl
         "prior_mean": prior_mean,
         "prior_sd": prior_sd,
         "sigma": sigma,
+        "baseline_error": base_cov is not None,
         "method": "normal update between refits (methods section 7)",
     }
 
@@ -172,7 +189,10 @@ def chance_quality(fm: pd.DataFrame) -> dict[str, float]:
     }
 
 
-def track(frozen: dict[str, Any], fm: pd.DataFrame, levels: list[float]) -> dict[str, Any]:
+def track(
+    frozen: dict[str, Any], fm: pd.DataFrame, levels: list[float], base_err: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """base_err: docs/data/baseline_error.json, the uncertainty of the frozen baseline by fixture."""
     fixtures, first = frozen["united_fixtures"], frozen["united_now"]["played"] + 1
     fm = fm.sort_values("gameweek")
     before, after = fm[fm.gameweek < first], fm[fm.gameweek >= first]
@@ -181,18 +201,31 @@ def track(frozen: dict[str, Any], fm: pd.DataFrame, levels: list[float]) -> dict
         raise ValueError("the same frozen fixture matched twice")
     d = frozen["detectability"]
     rows = [per_match(r, fixtures[i], d["sigma"]) for (_, r), i in zip(after.iterrows(), idx, strict=True)]
-    upd = lambda rs: effect_update(  # noqa: E731
-        d["effect_mean"], d["effect_sd_now"], d["sigma"], [r["observed_effect"] for r in rs]
-    )
+    prior = (d["effect_mean"], d["effect_sd_now"], d["sigma"])
+    cov, cov_e = (None, None)
+    if base_err is not None:
+        if base_err["fixtures"] != [f"{f['opponent']} ({f['venue']})" for f in fixtures]:
+            raise ValueError("baseline_error.json does not list the frozen fixtures in order")
+        cov, cov_e = np.array(base_err["covariance"]), np.array(base_err["covariance_with_effect"])
+
+    def upd(keep: list[bool]) -> dict[str, Any]:
+        obs = [r["observed_effect"] for r, k in zip(rows, keep, strict=True) if k]
+        j = [i for i, k in zip(idx, keep, strict=True) if k]
+        errs = () if cov is None else (cov[np.ix_(j, j)], cov_e[j])
+        return effect_update(*prior, obs, *errs)
+
     out: dict[str, Any] = {
         "matches": rows,
         "effect_through_match": len(rows),
         "effect": {
-            **upd([r for r in rows if not r["red_card"]]),
+            **upd([not r["red_card"] for r in rows]),
             "red_card_matches_left_out": sum(r["red_card"] for r in rows),
         },
-        "effect_with_red_cards": upd(rows),
+        "effect_with_red_cards": upd([True] * len(rows)),
     }
+    if cov is not None:
+        every = effect_update(*prior, [prior[0]] * len(fixtures), cov, cov_e)
+        out["effect_sd_at_season_end"] = every["sd"]
     if rows:
         out["cumulative_points"] = points_band(fixtures, idx, sum(r["points"] for r in rows), levels)
         pts = np.cumsum([r["points"] for r in rows])
@@ -312,10 +345,13 @@ def main() -> None:
     pens = S.load_penalty_file(ROOT / tc["penalties_file"])
     fdu = S.united_npxg_from_fd(fd, pens, cfg["market"]["united_alias"], PEN_XG, tc["flat_penalty_attempts"])
     fdu = frozen_names(frozen, fdu, M.fd_ids(cfg))
+    base_err = json.loads(
+        (ROOT / cfg["paths"]["docs_data"] / "baseline_error.json").read_text(encoding="utf-8")
+    )
     out = {
         "frozen_forecast": path.name,
         "frozen_on": frozen["frozen_on"],
-        **track(frozen, fdu, cfg["forecast"]["interval_levels"]),
+        **track(frozen, fdu, cfg["forecast"]["interval_levels"], base_err),
     }
     notes = ROOT / cfg["paths"]["raw"] / "united_2026_27_fotmob.csv"
     if not args.results_only and notes.exists():

@@ -210,8 +210,8 @@
         1.2434492192959656
       ],
       "predictive_npxg_diff_interval": [
-        -0.6453747788811937,
-        2.08583783885727
+        -0.6453747788811939,
+        2.0858378388572705
       ],
       "interval": 0.8,
       "inside_interval": true,
@@ -222,33 +222,36 @@
   "effect_through_match": 8,
   "effect": {
     "matches": 7,
-    "mean": 0.11361479039010602,
-    "sd": 0.1939359188375347,
+    "mean": 0.09756200233972005,
+    "sd": 0.20245694445325121,
     "80": [
-      -0.13492409001146713,
-      0.36215367079167915
+      -0.1618970117797202,
+      0.35702101645916035
     ],
-    "p_positive": 0.7210073909873602,
+    "p_positive": 0.6850579993796128,
     "prior_mean": 0.03344429789985401,
     "prior_sd": 0.22724885423499622,
     "sigma": 0.9843877308025807,
+    "baseline_error": true,
     "method": "normal update between refits (methods section 7)",
     "red_card_matches_left_out": 1
   },
   "effect_with_red_cards": {
     "matches": 8,
-    "mean": -0.004476636506381484,
-    "sd": 0.1902783755740819,
+    "mean": 0.00914136814081426,
+    "sd": 0.2004467614256314,
     "80": [
-      -0.24832818661262956,
-      0.23937491359986662
+      -0.24774149277254867,
+      0.2660242290541772
     ],
-    "p_positive": 0.49061504056425714,
+    "p_positive": 0.5181874452992089,
     "prior_mean": 0.03344429789985401,
     "prior_sd": 0.22724885423499622,
     "sigma": 0.9843877308025807,
+    "baseline_error": true,
     "method": "normal update between refits (methods section 7)"
   },
+  "effect_sd_at_season_end": 0.18215836874184171,
   "cumulative_points": {
     "matches": 8,
     "actual": 9,

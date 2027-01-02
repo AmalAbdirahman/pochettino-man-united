@@ -299,3 +299,11 @@ def test_published_files_hold_no_match_by_match_market_scores() -> None:
     assert all("market_log_loss" not in m and "market_brier" not in m for m in market["matches"])
     n = scores["frozen_vs_market"]["matches"]
     assert n == SC.published_matches(len(market["matches"]), **cfg["scoring"]["market_blocks"])
+
+
+def test_small_sample_interval_covers_at_its_stated_level() -> None:
+    rng = np.random.default_rng(8)
+    x = rng.normal(0.03, 0.2, (4000, 8))
+    hit = [lo <= 0.03 <= hi for lo, hi in (SC.t_interval(r, 0.9) for r in x)]
+    assert np.mean(hit) == pytest.approx(0.9, abs=0.015)
+    assert SC.t_interval(x[0][:1], 0.9) is None

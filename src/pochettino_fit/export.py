@@ -29,6 +29,7 @@ PAGE_DATA = [
     "odds_backtest.json",
     "scoring.json",
     "margin_choice.json",
+    "live_backtest.json",
 ]
 
 
@@ -43,6 +44,7 @@ def manifest(forecasts: Path, data: Path) -> dict[str, Any]:
         "original_forecast": f"forecasts/{files[0]}",
         "revisions": [f"forecasts/{f}" for f in files[1:]],
         "data": {f.removesuffix(".json"): f"data/{f}" for f in PAGE_DATA},
+        "live": "data/live/index.json",
     }
 
 

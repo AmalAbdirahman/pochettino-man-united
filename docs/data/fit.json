@@ -670,8 +670,9 @@
     "metrics": 12,
     "level": 0.8,
     "clear": 2,
-    "expected_by_chance": 2.4,
-    "note": "2 of 12 predicted changes have an 80% interval that excludes zero; with 12 metrics, about 2.4 would do so by chance alone even if nothing changed (the metrics are correlated, so the chance count varies more than that average suggests)."
+    "expected_by_chance": 0.48,
+    "p_at_least_this_many": 0.08,
+    "note": "2 of 12 predicted changes have an 80% interval that excludes zero. If neither manager had any effect, about 0.5 would (not 2.4, because the model already pulls every estimate towards zero), and 2 or more would turn up about 8% of the time. The metrics are correlated, so the true figure is likely higher: suggestive, not proof."
   },
   "distance": {
     "metrics": [

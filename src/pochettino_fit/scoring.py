@@ -28,6 +28,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.stats import t as student_t
 
 from pochettino_fit.config import ROOT, load_config
 
@@ -189,11 +190,17 @@ def outcomes(rows: list[dict[str, Any]]) -> np.ndarray:
     )
 
 
-def frozen_vs_market(
-    rows: list[dict[str, Any]], draws: int = 2000, seed: int = 20261216, level: float = 0.9
-) -> dict[str, Any]:
-    """Model and market scores on the tracked matches, and model minus market with a paired bootstrap
-    interval over matches (very wide while there are few matches)."""
+def t_interval(d: np.ndarray, level: float) -> list[float] | None:
+    if len(d) < 2:
+        return None
+    half = student_t.ppf((1 + level) / 2, len(d) - 1) * d.std(ddof=1) / np.sqrt(len(d))
+    return [float(d.mean() - half), float(d.mean() + half)]
+
+
+def frozen_vs_market(rows: list[dict[str, Any]], level: float = 0.9) -> dict[str, Any]:
+    """Model and market scores on the tracked matches, and model minus market with a paired t interval over
+    matches. (A percentile bootstrap, used until 2027-01-02, is too narrow with few matches: at 8 its 90%
+    interval covers 81 to 82%.)"""
     base = {"label": FROZEN_LABEL, "matches": len(rows)}
     note = (
         "The frozen forecast was set on 2026-11-20; closing odds are set minutes before kick-off with team "
@@ -209,17 +216,13 @@ def frozen_vs_market(
         }
     y = outcomes(rows)
     pm, pk = np.array([r["model_p"] for r in rows]), np.array([r["market_p"] for r in rows])
-    idx = np.random.default_rng(seed).integers(0, len(y), (draws, len(y)))
-    lo, hi = 100 * (1 - level) / 2, 100 * (1 + level) / 2
     diffs = {k: f(pm, y) - f(pk, y) for k, f in FUNCS.items()}
     return base | {
         "model": all_scores(pm, y),
         "market": all_scores(pk, y),
         "difference": {k: float(d.mean()) for k, d in diffs.items()},
-        "difference_interval": {
-            k: np.percentile(d[idx].mean(1), [lo, hi]).tolist() for k, d in diffs.items()
-        },
-        "interval": f"{level:.0%} paired bootstrap over matches",
+        "difference_interval": {k: t_interval(d, level) for k, d in diffs.items()},
+        "interval": f"{level:.0%} paired t interval over matches",
         "note": note,
     }
 
@@ -245,13 +248,13 @@ def model_per_match(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def build(
     rows: list[dict[str, Any]],
     margin: dict[str, Any],
-    boot: dict[str, Any] | None = None,
+    level: float = 0.9,
     blocks: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """The public file, rows in date order: the contest covers whole blocks, our own scores every match."""
     from pochettino_fit.market import rounded
 
-    contest = frozen_vs_market(rows[: published_matches(len(rows), **(blocks or {}))], **(boot or {}))
+    contest = frozen_vs_market(rows[: published_matches(len(rows), **(blocks or {}))], level)
     return {
         "what": "Running scores of the frozen forecast and the betting market on United's league matches "
         "since the freeze. Lower is better: Brier (0 to 2), log score (0 upwards), ranked probability score "
@@ -263,8 +266,8 @@ def build(
         "fair_contest": {
             "label": FAIR_LABEL,
             "status": "pending",
-            "note": "Needs the live season simulation (v2 session 3), refitted before each round and scored "
-            "against closing odds on the same matches.",
+            "note": "The live season simulation exists since 2027-01-02; scoring its matches round by "
+            "round against closing odds on the same matches is not built yet (v2 session 5).",
         },
         "model_per_match": model_per_match(rows),
     }
@@ -301,8 +304,7 @@ def main() -> None:
         if margin["chosen"] != cfg["market"]["margin_method"]:
             raise ValueError("config.yaml market.margin_method differs from margin_choice.json")
         mc = cfg["scoring"]["margin_choice"]
-        boot = {"draws": mc["draws"], "seed": mc["seed"], "level": mc["level"]}
-        out = rounded(build(local["matches"], margin, boot, cfg["scoring"]["market_blocks"]))
+        out = rounded(build(local["matches"], margin, mc["level"], cfg["scoring"]["market_blocks"]))
         guarded_write(data / "scoring.json", out, fdir)
         c = out["frozen_vs_market"]
         if c["matches"]:

@@ -16,6 +16,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.stats import norm
 
 from pochettino_fit.config import ROOT, load_config
 from pochettino_fit.export import refresh_manifest
@@ -207,15 +208,39 @@ def plain_english(res: dict[str, Any], cfg: dict[str, Any]) -> list[str]:
     return out
 
 
-def chance_baseline(metrics: dict[str, Any], lv: float) -> dict[str, Any]:
-    """How many predicted changes exclude zero, against how many would by chance if none were real."""
+def chance_rate(effects: np.ndarray, sigma_theta: float, lv: float) -> float:
+    """Chance that a predicted change's interval excludes zero when both managers' true effects are zero.
+
+    effects: (draws, 2) posterior of the two effects. Partial pooling pulls each estimate towards zero by
+    B = 1 - posterior variance / sigma_theta^2, so under no effect the posterior mean varies with variance
+    B * posterior variance, less than the interval allows for. An unshrunken estimate (B = 1) gives the
+    usual 1 - lv; these give far less."""
+    v = effects.var(0)
+    b = np.clip(1 - v / sigma_theta**2, 0.0, 1.0)
+    null_var = float((b * v).sum())
+    if null_var <= 0:
+        return 0.0
+    return float(2 * norm.cdf(-norm.ppf((1 + lv) / 2) * np.sqrt(v.sum() / null_var)))
+
+
+def at_least(k: int, rates: list[float]) -> float:
+    """Chance of k or more successes among independent events with these chances."""
+    dist = np.array([1.0])
+    for r in rates:
+        dist = np.convolve(dist, [1 - r, r])
+    return float(dist[k:].sum())
+
+
+def chance_baseline(metrics: dict[str, Any], lv: float, rates: list[float]) -> dict[str, Any]:
+    """How many predicted changes exclude zero, against how many would if neither manager had any effect.
+    rates: chance_rate for each metric."""
     n = len(metrics)
     clear = sum(
         1
         for m in metrics.values()
         if m["delta_sd_units"]["interval"][0] > 0 or m["delta_sd_units"]["interval"][1] < 0
     )
-    expected = round(n * (1 - lv), 4)
+    expected, p_more = round(sum(rates), 2), round(at_least(clear, rates), 2)
     pc = f"{lv:.0%}"
     article = "an" if pc.startswith(("8", "11", "18")) else "a"
     return {
@@ -223,9 +248,12 @@ def chance_baseline(metrics: dict[str, Any], lv: float) -> dict[str, Any]:
         "level": lv,
         "clear": clear,
         "expected_by_chance": expected,
-        "note": f"{clear} of {n} predicted changes have {article} {pc} interval that excludes zero; "
-        f"with {n} metrics, about {expected:.1f} would do so by chance alone even if nothing changed "
-        "(the metrics are correlated, so the chance count varies more than that average suggests).",
+        "p_at_least_this_many": p_more,
+        "note": f"{clear} of {n} predicted changes have {article} {pc} interval that excludes zero. If "
+        f"neither manager had any effect, about {expected:.1f} would (not {n * (1 - lv):.1f}, because the "
+        f"model already pulls every estimate towards zero), and {clear} or more would turn up about "
+        f"{p_more:.0%} of the time. The metrics are correlated, so the true figure is likely higher: "
+        "suggestive, not proof.",
     }
 
 
@@ -250,7 +278,8 @@ def summarise(cfg: dict[str, Any]) -> dict[str, Any]:
         },
         "metrics": {m.name: metric_summary(fs[m.name], m, lv, sc["min_matches_percentile"]) for m in METRICS},
     }
-    res["chance_baseline"] = chance_baseline(res["metrics"], lv)
+    rates = [chance_rate(f["theta_keep"], float(f["sigma_theta"].mean()), lv) for f in fs.values()]
+    res["chance_baseline"] = chance_baseline(res["metrics"], lv, rates)
     res["distance"] = distance(fs, t, sc["distance_metrics"], cfg, lv)
     res["weakness_check"] = {n: res["metrics"][n] for n in sc["weakness"]}
     res["limits"] = sc["limits"]

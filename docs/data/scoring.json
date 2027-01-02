@@ -23,26 +23,26 @@
     },
     "difference_interval": {
       "brier": [
-        0.024,
-        0.08
+        0.019,
+        0.086
       ],
       "log_loss": [
-        0.021,
-        0.106
+        0.011,
+        0.112
       ],
       "rps": [
-        0.017,
-        0.042
+        0.015,
+        0.045
       ]
     },
-    "interval": "90% paired bootstrap over matches",
+    "interval": "90% paired t interval over matches",
     "note": "The frozen forecast was set on 2026-11-20; closing odds are set minutes before kick-off with team news the model never saw. Differences are model minus market: positive means the market did better."
   },
   "market_blocks": "Market averages are updated only when a whole block of matches is complete, so that no single match's market chances can be worked out from them.",
   "fair_contest": {
     "label": "live model refitted weekly vs closing odds",
     "status": "pending",
-    "note": "Needs the live season simulation (v2 session 3), refitted before each round and scored against closing odds on the same matches."
+    "note": "The live season simulation exists since 2027-01-02; scoring its matches round by round against closing odds on the same matches is not built yet (v2 session 5)."
   },
   "model_per_match": [
     {

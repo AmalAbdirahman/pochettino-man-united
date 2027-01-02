@@ -119,16 +119,32 @@ def test_style_model_recovers_manager_effects() -> None:
     assert np.corrcoef(est, truth)[0, 1] > 0.6
 
 
+def test_chance_rate_matches_simulation_with_and_without_shrinkage() -> None:
+    """Two managers with no effect: how often does the pooled 80% interval for their difference clear zero?"""
+    from pochettino_fit.style import chance_rate
+
+    rng = np.random.default_rng(1)
+    for tau, se in ((0.2, np.array([0.1, 0.25])), (50.0, np.array([0.1, 0.25]))):
+        b = tau**2 / (tau**2 + se**2)
+        post_sd = np.sqrt(b) * se
+        draws = rng.normal(0, post_sd, (200_000, 2))
+        est = rng.normal(0, se, (200_000, 2)) * b  # posterior means over repeated data
+        half = 1.2816 * np.sqrt((post_sd**2).sum())
+        want = np.mean(np.abs(est[:, 0] - est[:, 1]) > half)
+        assert chance_rate(draws, tau, 0.8) == pytest.approx(want, abs=0.005)
+    assert want == pytest.approx(0.2, abs=0.005)  # hardly any shrinkage: the nominal 20%
+
+
 def test_chance_baseline_counts_clear_metrics_against_chance() -> None:
-    """With 12 metrics and 80% intervals, about 12 x 0.2 = 2.4 would exclude zero by chance alone."""
-    from pochettino_fit.style import chance_baseline
+    from pochettino_fit.style import at_least, chance_baseline
 
     def m(lo: float, hi: float) -> dict:
         return {"delta_sd_units": {"interval": [lo, hi]}}
 
     metrics = {f"m{i}": m(-0.1, 0.1) for i in range(10)} | {"a": m(0.05, 0.3), "b": m(-0.4, -0.01)}
-    out = chance_baseline(metrics, 0.8)
-    assert out["metrics"] == 12
-    assert out["clear"] == 2
-    assert out["expected_by_chance"] == pytest.approx(2.4)
-    assert "2.4" in out["note"] and "2 of 12" in out["note"]
+    out = chance_baseline(metrics, 0.8, [0.04] * 12)
+    assert out["metrics"] == 12 and out["clear"] == 2
+    assert out["expected_by_chance"] == pytest.approx(0.48)
+    assert out["p_at_least_this_many"] == pytest.approx(1 - 0.96**12 - 12 * 0.04 * 0.96**11, abs=0.005)
+    assert "about 0.5 would" in out["note"] and "2 of 12" in out["note"] and "not proof" in out["note"]
+    assert at_least(0, [0.3, 0.2]) == pytest.approx(1) and at_least(2, [0.3, 0.2]) == pytest.approx(0.06)

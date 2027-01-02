@@ -233,3 +233,69 @@ def test_config_margin_method_matches_the_published_choice() -> None:
     choice = json.loads((ROOT / cfg["paths"]["docs_data"] / "margin_choice.json").read_text(encoding="utf-8"))
     assert cfg["market"]["margin_method"] == choice["chosen"]
     assert all(s < cfg["forecast"]["season"] for s in choice["seasons"] + choice["check"]["seasons"])
+
+
+# ---------- market averages are published in blocks, so no single match can be worked out ----------
+def many_rows(n: int) -> list[dict]:
+    rng, rows = np.random.default_rng(5), []
+    for i in range(n):
+        p = rng.dirichlet([4, 3, 4])
+        gf, ga = [(2, 0), (1, 1), (0, 1)][rng.integers(3)]
+        rows.append(
+            {
+                "date": str((pd.Timestamp("2026-11-22") + pd.Timedelta(days=7 * i)).date()),
+                "opponent": f"Club {i}",
+                "venue": "home",
+                "goals_for": gf,
+                "goals_against": ga,
+                "points": 3 if gf > ga else 1 if gf == ga else 0,
+                "model_p": [0.4, 0.3, 0.3],
+                "market_p": p.tolist(),
+            }
+        )
+    return rows
+
+
+def test_market_scores_cover_whole_blocks_only() -> None:
+    got = [SC.published_matches(n, first=8, block=5) for n in (0, 7, 8, 12, 13, 27, 28)]
+    assert got == [0, 0, 8, 8, 13, 23, 28]
+    with pytest.raises(ValueError):
+        SC.published_matches(8, first=8, block=1)  # a block of one match is that match's probability
+
+
+def test_successive_files_never_reveal_a_single_match() -> None:
+    """Differencing the published market averages of any two days spans no match or at least a whole block."""
+    rows, blocks = many_rows(28), {"first": 8, "block": 5}
+    seen = {}
+    for n in range(29):
+        c = SC.build(rows[:n], {"chosen": "shin"}, blocks=blocks)["frozen_vs_market"]
+        key = c["matches"]
+        if key in seen:
+            assert c == seen[key]  # nothing about the market moves inside a block
+        seen[key] = c
+    counts = sorted(seen)
+    assert counts == [0, 8, 13, 18, 23, 28]
+    assert min(np.diff(counts)) >= 5
+
+
+def test_a_block_covers_the_model_and_the_market_alike() -> None:
+    out = SC.build(many_rows(10), {"chosen": "shin"}, blocks={"first": 8, "block": 5})
+    c = out["frozen_vs_market"]
+    assert c["model"]["matches"] == c["market"]["matches"] == c["matches"] == 8
+    assert len(out["model_per_match"]) == 10  # our own scores stay up to date
+    assert c["market"]["log_loss"] == round(c["market"]["log_loss"], 3)
+
+
+def test_published_files_hold_no_match_by_match_market_scores() -> None:
+    import json
+
+    from pochettino_fit.config import ROOT, load_config
+
+    cfg = load_config()
+    data = ROOT / cfg["paths"]["docs_data"]
+    market = json.loads((data / "market.json").read_text(encoding="utf-8"))
+    scores = json.loads((data / "scoring.json").read_text(encoding="utf-8"))
+    assert "running" not in market
+    assert all("market_log_loss" not in m and "market_brier" not in m for m in market["matches"])
+    n = scores["frozen_vs_market"]["matches"]
+    assert n == SC.published_matches(len(market["matches"]), **cfg["scoring"]["market_blocks"])

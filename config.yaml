@@ -246,6 +246,11 @@ market:
 
 # Forecast scores and the choice of margin method (v2 session 2)
 scoring:
+  # Market averages are published for whole blocks of matches only: an average that moved after one match would
+  # give away that match's market chances (docs/deviations.md, 2027-01-02). Both chosen by hand.
+  market_blocks:
+    first: 8     # the averages after 8 matches were already public when the rule came in
+    block: 5     # then at 13, 18, 23 and 28, the last league match of the season
   margin_choice:
     # chosen by hand: every pre-2026-27 season whose files carry market-average closing odds (the odds used live)
     odds: [AvgCH, AvgCD, AvgCA]

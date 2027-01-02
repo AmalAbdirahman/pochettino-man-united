@@ -17,7 +17,9 @@ Published contests:
   set days or weeks later, with injuries, line-ups and form the model never saw. Not a fair contest.
 - "live model refitted weekly vs closing odds": the fair contest; pending until the live simulator exists.
 
-Only averages are published for the market, never per-match market probabilities or odds.
+Only averages are published for the market, never per-match market probabilities or odds. The averages move
+only when a whole block of matches is complete (config.yaml scoring.market_blocks): if they moved after every
+match, subtracting one file's averages from the next would give that match's market chances.
 """
 
 import argparse
@@ -166,6 +168,17 @@ def choose_margin(cfg: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------- contests ----------
+MIN_BLOCK = 4  # three published scores for two unknown chances per match: short blocks can be solved exactly
+
+
+def published_matches(n: int, first: int = 8, block: int = 5) -> int:
+    """How many of n tracked matches the published market averages cover: none before the first block, then
+    whole blocks only."""
+    if min(first, block) < MIN_BLOCK:
+        raise ValueError(f"blocks shorter than {MIN_BLOCK} matches can reveal per-match market chances")
+    return 0 if n < first else first + block * ((n - first) // block)
+
+
 def outcomes(rows: list[dict[str, Any]]) -> np.ndarray:
     """United's view: 0 win, 1 draw, 2 loss (ordered, like home win, draw, away win)."""
     return np.array(
@@ -230,14 +243,23 @@ def model_per_match(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def build(
-    rows: list[dict[str, Any]], margin: dict[str, Any], boot: dict[str, Any] | None = None
+    rows: list[dict[str, Any]],
+    margin: dict[str, Any],
+    boot: dict[str, Any] | None = None,
+    blocks: dict[str, int] | None = None,
 ) -> dict[str, Any]:
+    """The public file, rows in date order: the contest covers whole blocks, our own scores every match."""
+    from pochettino_fit.market import rounded
+
+    contest = frozen_vs_market(rows[: published_matches(len(rows), **(blocks or {}))], **(boot or {}))
     return {
         "what": "Running scores of the frozen forecast and the betting market on United's league matches "
         "since the freeze. Lower is better: Brier (0 to 2), log score (0 upwards), ranked probability score "
         "(0 to 1; it treats a draw as closer to a win than a loss is).",
         "margin_method": margin.get("chosen"),
-        "frozen_vs_market": frozen_vs_market(rows, **(boot or {})),
+        "frozen_vs_market": rounded(contest, 3),
+        "market_blocks": "Market averages are updated only when a whole block of matches is complete, so "
+        "that no single match's market chances can be worked out from them.",
         "fair_contest": {
             "label": FAIR_LABEL,
             "status": "pending",
@@ -280,7 +302,7 @@ def main() -> None:
             raise ValueError("config.yaml market.margin_method differs from margin_choice.json")
         mc = cfg["scoring"]["margin_choice"]
         boot = {"draws": mc["draws"], "seed": mc["seed"], "level": mc["level"]}
-        out = rounded(build(local["matches"], margin, boot))
+        out = rounded(build(local["matches"], margin, boot, cfg["scoring"]["market_blocks"]))
         guarded_write(data / "scoring.json", out, fdir)
         c = out["frozen_vs_market"]
         if c["matches"]:

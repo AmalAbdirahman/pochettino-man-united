@@ -648,15 +648,15 @@ function marketSection(mk, ob, fc, scr, mc) {
     ["Market, odds before the freeze", fmt(at.final_points.median, 0), range(at.final_points["80"], 0), `${at.remaining} fixtures to play`],
     ["Market, latest odds", fmt(lt.final_points.median, 0), range(lt.final_points["80"], 0), `${fmt(lt.points_so_far, 0)} points so far, ${lt.remaining} to play`]],
     [1, 2]);
-  const n = mk.matches.length, c = scr.frozen_vs_market;
+  const c = scr.frozen_vs_market, n = c.matches;
   const names = { brier: "Brier", log_loss: "log", rps: "ranked probability" };
   const lost = n ? Object.keys(names).filter((k) => c.difference[k] > 0) : [];
   const verdictLine = !n ? "" : lost.length === 3 ? "The market has scored better than the frozen forecast on all three scores."
     : lost.length === 0 ? "The frozen forecast has scored better than the market on all three scores."
     : `The market has scored better on the ${lost.map((k) => names[k]).join(" and ")} ${lost.length === 1 ? "score" : "scores"}, the frozen forecast on the other${lost.length === 1 ? "s" : ""}.`;
   $("market-track-note").textContent = n
-    ? `${verdictLine} This is the ${c.label}: the forecast was frozen on ${dateText(fc.frozen_on)}, while closing odds are set just before kick-off with team news the model never saw, so it is not a fair contest. Each league match since the freeze is scored for the frozen forecast's win, draw and loss chances and for the market's (closing odds, margin removed). Lower scores are better; the ranked probability score counts a draw as closer to a win than a loss is. After ${n} ${n === 1 ? "match" : "matches"} this is mostly noise, and the intervals say so. Per-match market chances are not published.`
-    : "No league matches since the freeze yet.";
+    ? `${verdictLine} This is the ${c.label}: the forecast was frozen on ${dateText(fc.frozen_on)}, while closing odds are set just before kick-off with team news the model never saw, so it is not a fair contest. Each league match since the freeze is scored for the frozen forecast's win, draw and loss chances and for the market's (closing odds, margin removed). Lower scores are better; the ranked probability score counts a draw as closer to a win than a loss is. After ${n} ${n === 1 ? "match" : "matches"} this is mostly noise, and the intervals say so. These averages cover the first ${n} of ${mk.matches.length} matches played: they are updated in blocks, so that no single match's market chances can be worked out from them.`
+    : "Scores against the market appear once the first block of matches is complete.";
   table($("table-market-track"), ["#", "Opponent", "Score", "Better log score"],
     mk.matches.map((m, i) => [String(i + 1), `${m.opponent} (${m.venue})`, `${m.goals_for}–${m.goals_against}`,
       m.better_log_score === "model" ? "Frozen forecast" : m.better_log_score === "market" ? "Market" : "Tie"]), [0]);

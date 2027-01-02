@@ -123,4 +123,6 @@ def test_public_rows_carry_no_market_probabilities(monkeypatch: pytest.MonkeyPat
     text = repr(public)
     assert "market_p" not in text and "o1" not in text
     assert "market_p" in repr(local)
+    assert "running" not in public and "running" in local  # averages by match give each match away
+    assert "market_log_loss" not in text and "market_brier" not in text
     assert public["matches"][0]["better_log_score"] == "tie"

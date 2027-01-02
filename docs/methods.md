@@ -377,8 +377,9 @@ it as a check. No odds and no per-match market probabilities are published, only
 **Scores.** For each match, with p the forecast's chances of win, draw and loss and y the outcome: Brier score
 = sum over the three outcomes of (p − 1[outcome])², from 0 (perfect) to 2; log score = −log p(outcome). Lower is
 better for both. Since 2026-12-16 also the ranked probability score (see "Post-freeze: fair scoring"). The
-tracker compares the frozen forecast's chances for each United match since the freeze with the market's, match by
-match and as running averages.
+tracker compares the frozen forecast's chances for each United match since the freeze with the market's: which
+scored better, match by match, and average scores over whole blocks of matches (after 8, then every 5). Averages
+that moved after every match would give away each match's market chances, so since 2027-01-02 they do not.
 
 **Market-implied points.** Each match's margin-free chances are turned into the two Poisson goal rates that
 reproduce them; a log-linear attack/defence model (log rate = c + home + attack − opponent's defence) is fitted

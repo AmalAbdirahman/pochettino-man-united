@@ -13,8 +13,10 @@ the result, Brier and log scores, and running averages. Market-implied expected 
 fixtures come from team ratings fitted to the closing odds (each match's odds -> two Poisson goal rates ->
 a recency-weighted attack/defence fit), shown beside the frozen band.
 
-Published: results, which forecast scored better per match, running average scores and the market's points
-total. Per-match market probabilities and odds stay local: the odds are not ours to republish.
+Published: results, which forecast scored better per match and the market's points total. Per-match market
+probabilities and odds stay local: the odds are not ours to republish. Match-by-match running averages stay
+local too, and are not printed (the daily job's log is public): the change from one to the next gives that
+match's probabilities. scoring.py publishes average scores for whole blocks of matches.
 """
 
 import argparse
@@ -379,7 +381,6 @@ def run(cfg: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
             | {"better_log_score": better(r)}
             for r in rows
         ],
-        "running": run_,
         "note": "Derived from football-data.co.uk closing odds; no odds or per-match market probabilities "
         "are published. The market band covers match outcomes only (no rating uncertainty), so it is "
         "narrower than the frozen band, which also carries the model's parameter uncertainty.",
@@ -445,11 +446,7 @@ def main() -> None:
     public, local = run(cfg)
     guarded_write(ROOT / cfg["paths"]["processed"] / "market_local.json", local, fdir)
     guarded_write(ROOT / cfg["paths"]["docs_data"] / "market.json", public, fdir)
-    for s in local["running"][-1:]:
-        print(
-            f"{s['matches']} matches: Brier model {s['model_brier']:.3f} vs market {s['market_brier']:.3f}; "
-            f"log loss model {s['model_log_loss']:.3f} vs market {s['market_log_loss']:.3f}"
-        )
+    print(f"{len(local['matches'])} matches tracked (running scores are in the local file only)")
     for k, v in public["market_final_points"].items():
         fpts = v["final_points"]
         print(

@@ -49,7 +49,7 @@ differs between the published tracker and football-data stops the job instead of
 | Whether the match's npxG difference fell inside its frozen interval (yes or no), "estimated" and red-card flags | our model, computed from football-data xG | yes | no |
 | Share of matches inside their interval | our model, computed from football-data xG | yes | no |
 | His updated effect: mean, 80% interval, chance it is positive; the same with red-card matches included | our model, computed from football-data xG | yes | no |
-| Market benchmark (`market.json`): which forecast scored better per match, running average Brier and log scores, market-implied final points | our scores, computed from football-data closing odds | yes | yes |
+| Market benchmark (`market.json`): which forecast scored better per match, market-implied final points. Average scores (`scoring.json`): whole blocks of matches only | our scores, computed from football-data closing odds | yes | yes |
 
 ## What stays local, always
 

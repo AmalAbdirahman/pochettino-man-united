@@ -6,38 +6,39 @@
     "matches": 8,
     "model": {
       "matches": 8,
-      "brier": 0.4557,
-      "log_loss": 0.7892,
-      "rps": 0.2052
+      "brier": 0.456,
+      "log_loss": 0.789,
+      "rps": 0.205
     },
     "market": {
       "matches": 8,
-      "brier": 0.4034,
-      "log_loss": 0.7273,
-      "rps": 0.1753
+      "brier": 0.403,
+      "log_loss": 0.727,
+      "rps": 0.175
     },
     "difference": {
-      "brier": 0.0523,
+      "brier": 0.052,
       "log_loss": 0.062,
-      "rps": 0.0299
+      "rps": 0.03
     },
     "difference_interval": {
       "brier": [
-        0.0244,
-        0.0805
+        0.024,
+        0.08
       ],
       "log_loss": [
-        0.0209,
-        0.1056
+        0.021,
+        0.106
       ],
       "rps": [
-        0.0172,
-        0.0423
+        0.017,
+        0.042
       ]
     },
     "interval": "90% paired bootstrap over matches",
     "note": "The frozen forecast was set on 2026-11-20; closing odds are set minutes before kick-off with team news the model never saw. Differences are model minus market: positive means the market did better."
   },
+  "market_blocks": "Market averages are updated only when a whole block of matches is complete, so that no single match's market chances can be worked out from them.",
   "fair_contest": {
     "label": "live model refitted weekly vs closing odds",
     "status": "pending",

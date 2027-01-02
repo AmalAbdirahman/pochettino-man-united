@@ -230,3 +230,17 @@ The flag now counts only changes outside `docs/data/`.
 
 Effect on the frozen forecast: none. Only the page footer's flag changes.
 
+## 2027-01-02: market averages published in blocks of matches
+
+What changed: `market.json` no longer lists running average scores by match, and the market averages in
+`scoring.json` move only when a whole block of matches is complete: after 8, then 13, 18, 23 and 28. They are
+rounded to three decimals. The daily job no longer prints running averages to its public log. The frozen
+forecast's own scores are still published for every match.
+
+Why: this was a mistake in what was published. The change in an average from one match to the next gives that
+match's score, and the log and Brier scores together give the market's three chances. Recovered from the public
+file, the chances for 5 matches were within 0.0033 of the true ones. That broke the rule that per-match market
+probabilities are not published. The averages for the first 8 matches remain in the repository's history, which
+is not rewritten; that is why the first block is 8 matches.
+
+Effect on the frozen forecast: none. No score changed: the averages over the 8 matches are the same numbers.
